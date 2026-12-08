@@ -483,6 +483,45 @@ describe("run", () => {
     assert.equal(body.generationConfig.imageConfig.aspectRatio, "4:5");
   });
 
+  it("returns the usage the provider reported, and none when it reported nothing", async () => {
+    const answer = (usageMetadata?: unknown) => () =>
+      jsonResponse({
+        responseId: "r1",
+        candidates: [
+          {
+            finishReason: "STOP",
+            content: {
+              parts: [
+                { inlineData: { mimeType: "image/png", data: PNG.split(",")[1] } },
+              ],
+            },
+          },
+        ],
+        ...(usageMetadata === undefined ? {} : { usageMetadata }),
+      });
+    const fake = createFakeFetch([
+      {
+        method: "POST",
+        url: GOOGLE_URL,
+        respond: [
+          answer({
+            promptTokenCount: 8,
+            candidatesTokenCount: 2,
+            totalTokenCount: 10,
+          }),
+          answer(),
+        ],
+      },
+    ]);
+    const kit = client({ fetch: fake.fetch });
+    const reported = await kit.run(await kit.prepare(request()));
+    assert.deepEqual(reported.usage, {
+      tokens: { input: 8, output: 2, total: 10 },
+    });
+    const unreported = await kit.run(await kit.prepare(request()));
+    assert.equal(unreported.usage, undefined);
+  });
+
   it("turns package errors into messages that name provider, model and canonical family ID", async () => {
     const fake = createFakeFetch([
       {

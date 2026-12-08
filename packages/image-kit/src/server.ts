@@ -10,6 +10,7 @@ import {
   generateKieImage,
   isPiAiExtraError,
   type ImageGenerationResult,
+  type ImageUsage,
   type KieImageRequest,
   type PiAiExtraError,
 } from "@hk01/pi-ai-extra-kie";
@@ -144,6 +145,12 @@ export interface ImageResult {
   provider: string;
   model: string;
   taskId: string | undefined;
+  /**
+   * Usage and billing the provider reported for this task (ADR 0005): never estimated, and
+   * undefined when the provider reported nothing. ToAPIs billing may still be `pending`; re-read
+   * the task by `taskId` before recording the amount as final.
+   */
+  usage: ImageUsage | undefined;
 }
 
 /** A client pinned to one route-owned scope. Browser input cannot switch its policy. */
@@ -741,6 +748,7 @@ function createStaticImageClient(
         provider: result.provider,
         model: result.model,
         taskId: result.taskId,
+        usage: result.usage,
       };
     } catch (error) {
       throw toAppError(error, prepared.appModelId);
