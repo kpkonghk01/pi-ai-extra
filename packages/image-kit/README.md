@@ -17,7 +17,7 @@ Install matching pinned release assets. A provider release adds its catalogue mo
 
 ```json
 "@hk01/pi-ai-extra-google": "https://github.com/kpkonghk01/pi-ai-extra/releases/download/google-v0.8.0/hk01-pi-ai-extra-google-0.8.0.tgz",
-"@hk01/pi-ai-extra-image-kit": "https://github.com/kpkonghk01/pi-ai-extra/releases/download/image-kit-v0.2.1/hk01-pi-ai-extra-image-kit-0.2.1.tgz",
+"@hk01/pi-ai-extra-image-kit": "https://github.com/kpkonghk01/pi-ai-extra/releases/download/image-kit-v0.3.0/hk01-pi-ai-extra-image-kit-0.3.0.tgz",
 "@hk01/pi-ai-extra-kie": "https://github.com/kpkonghk01/pi-ai-extra/releases/download/kie-v0.8.1/hk01-pi-ai-extra-kie-0.8.1.tgz",
 "@hk01/pi-ai-extra-toapis": "https://github.com/kpkonghk01/pi-ai-extra/releases/download/toapis-v0.7.1/hk01-pi-ai-extra-toapis-0.7.1.tgz"
 ```
@@ -98,6 +98,8 @@ app.post('/api/generate', async (req, res) => {
 ```
 
 A browser may request a scope's model list, but a generation route remains pinned to its own scoped client. The browser cannot select a broader policy by changing its request body.
+
+`run()`, and `finish` in `handleImageRequest()`, get an `ImageResult`: the image's `dataUrl`, the `provider` and `model` that made it, the provider's `taskId`, and `usage`, the usage and billing the provider reported. `usage` is never estimated and is `undefined` when the provider reported nothing (ADR 0005). To record spend, keep one record per `taskId`. ToAPIs billing may still be `pending`, so re-read the task with `getToapisTask()` from `@hk01/pi-ai-extra-toapis` before treating the amount as final. For a price estimate instead, use `estimateImageCostUsd()`.
 
 ## Browser
 
