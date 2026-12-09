@@ -39,6 +39,12 @@ import { waitForToapisTask } from "./task.ts";
 export interface ToapisImageSettings {
   /** Host for uploads and image tasks. Default `https://api.toapis.com`; mainland China users may set `https://api.toapis.cn`. */
   baseUrl?: string | undefined;
+  /**
+   * Base URL for downloading result images: each result is fetched from this URL's origin and path
+   * plus the result's own path and query, instead of the host ToAPIs returned (for example
+   * `https://files.toapis.cn` with `baseUrl` `https://api.toapis.cn`). Default: the host ToAPIs returned.
+   */
+  resultBaseUrl?: string | undefined;
   /** Status polling cadence. Default: 5 s, growing 1.5x up to 10 s, with jitter. */
   poll?: { initialDelayMs?: number | undefined; maxDelayMs?: number | undefined } | undefined;
   /**
@@ -130,8 +136,16 @@ const clientBusinessIdSchema = z
 const settingsSchema = z.strictObject({
   ...taskSettingsShape,
   baseUrl: httpUrlSchema.optional(),
+  resultBaseUrl: httpUrlSchema.optional(),
   clientBusinessId: clientBusinessIdSchema.optional(),
 });
+
+/** `url`'s path and query on `resultBaseUrl` (its origin and path; its own query and fragment are ignored). */
+function rebaseResultUrl(url: string, resultBaseUrl: string): string {
+  const base = new URL(resultBaseUrl);
+  const { pathname, search } = new URL(url);
+  return `${base.origin}${withoutTrailingSlash(base.pathname)}${pathname}${search}`;
+}
 
 /**
  * Generates or edits an image with one ToAPIs model: validates the request, uploads
@@ -150,8 +164,15 @@ export async function generateToapisImage(request: ToapisImageRequest): Promise<
   assertApiKey(ctx, request.apiKey);
 
   const { settings, payload } = splitHelperOptions(request);
-  const { baseUrl, poll, clientBusinessId, ...modelPayload } = payload;
-  const options = parseRequest(ctx, settingsSchema, { baseUrl, poll, clientBusinessId, timeoutMs: settings.timeoutMs, maxOutputBytes: settings.maxOutputBytes });
+  const { baseUrl, resultBaseUrl, poll, clientBusinessId, ...modelPayload } = payload;
+  const options = parseRequest(ctx, settingsSchema, {
+    baseUrl,
+    resultBaseUrl,
+    poll,
+    clientBusinessId,
+    timeoutMs: settings.timeoutMs,
+    maxOutputBytes: settings.maxOutputBytes,
+  });
   const definition = toapisModelDefinition(request.model as ToapisImageModelId);
   const parsed = parseRequest(ctx, definition.schema, modelPayload);
   const references = resolveReferenceImages(ctx, parsed.referenceImages, definition.info.referenceImages);
@@ -164,7 +185,11 @@ export async function generateToapisImage(request: ToapisImageRequest): Promise<
     references,
     upload: (reference) => uploadToToapis(ctx, apiKey, host, reference),
     submit: (imageUrls) => createToapisTask(ctx, apiKey, host, { ...definition.buildBody(parsed, imageUrls), ...attribution }),
-    wait: (taskId) => waitForToapisTask(ctx, apiKey, host, taskId, pollSchedule(POLL_DEFAULTS, options)),
+    wait: async (taskId) => {
+      const done = await waitForToapisTask(ctx, apiKey, host, taskId, pollSchedule(POLL_DEFAULTS, options));
+      const base = options.resultBaseUrl;
+      return base === undefined ? done : { ...done, resultUrls: done.resultUrls.map((url) => rebaseResultUrl(url, base)) };
+    },
     maxOutputBytes: options.maxOutputBytes,
   });
 }
