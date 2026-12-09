@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  OUTPUT_RESOLUTIONS,
   estimateImageCostUsd,
   modelIssue,
   ratioValue,
@@ -31,6 +32,12 @@ function view(overrides: Partial<ImageModelView> = {}): ImageModelView {
     ...overrides,
   };
 }
+
+describe('OUTPUT_RESOLUTIONS', () => {
+  it('lists every resolution a request can ask for, smallest first', () => {
+    assert.deepEqual(OUTPUT_RESOLUTIONS, ['1K', '2K', '4K']);
+  });
+});
 
 describe('ratioValue', () => {
   it('parses W:H and WxH presets', () => {

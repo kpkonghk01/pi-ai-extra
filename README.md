@@ -37,7 +37,7 @@ pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/kie-v0.10.0
 pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/toapis-v0.10.0/hk01-pi-ai-extra-toapis-0.10.0.tgz
 pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/google-v0.10.0/hk01-pi-ai-extra-google-0.10.0.tgz
 pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/openrouter-v0.3.0/hk01-pi-ai-extra-openrouter-0.3.0.tgz   # optional, chat only, needs pi-ai
-pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/image-kit-v0.4.0/hk01-pi-ai-extra-image-kit-0.4.0.tgz   # optional, needs all three
+pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/image-kit-v0.5.0/hk01-pi-ai-extra-image-kit-0.5.0.tgz   # optional, needs all three
 pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/chat-kit-v0.6.0/hk01-pi-ai-extra-chat-kit-0.6.0.tgz     # optional, needs pi-ai and the providers you register
 ```
 
