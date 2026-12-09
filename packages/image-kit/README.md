@@ -17,7 +17,7 @@ Install matching pinned release assets. A provider release adds its catalogue mo
 
 ```json
 "@hk01/pi-ai-extra-google": "https://github.com/kpkonghk01/pi-ai-extra/releases/download/google-v0.10.0/hk01-pi-ai-extra-google-0.10.0.tgz",
-"@hk01/pi-ai-extra-image-kit": "https://github.com/kpkonghk01/pi-ai-extra/releases/download/image-kit-v0.4.0/hk01-pi-ai-extra-image-kit-0.4.0.tgz",
+"@hk01/pi-ai-extra-image-kit": "https://github.com/kpkonghk01/pi-ai-extra/releases/download/image-kit-v0.5.0/hk01-pi-ai-extra-image-kit-0.5.0.tgz",
 "@hk01/pi-ai-extra-kie": "https://github.com/kpkonghk01/pi-ai-extra/releases/download/kie-v0.10.0/hk01-pi-ai-extra-kie-0.10.0.tgz",
 "@hk01/pi-ai-extra-toapis": "https://github.com/kpkonghk01/pi-ai-extra/releases/download/toapis-v0.10.0/hk01-pi-ai-extra-toapis-0.10.0.tgz"
 ```
@@ -36,6 +36,12 @@ The app does **not** maintain a complete allowlist. It owns a default policy and
 - a policy key that no installed catalogue declares (for example after a provider drops a family) makes `createImageClient()` throw at startup; remove the stale key.
 
 The selector order is Google, ToAPIs, then KIE. Models within a provider keep provider catalogue declaration order.
+
+### Upgrading to 0.5
+
+- `PreparedImageRequest.resolution` is now `OutputResolution | undefined` instead of `string | undefined`. Code that reads it needs no change. Code that builds one itself, such as a test double, needs the literal type: an object literal without a type annotation infers `string`, so annotate it or use `satisfies`.
+- `/server` exports `ImageUsage`, the type of `ImageResult.usage`, and `BillingStatus`, the type of its `billingStatus`, so an app can type what it records without importing a provider package.
+- The main entry, which is safe in the browser, exports `OUTPUT_RESOLUTIONS` (`["1K", "2K", "4K"]`), and `OutputResolution` is derived from it. Like pi-ai's `THINKING_LEVELS`, it is for `z.enum(OUTPUT_RESOLUTIONS)`, which checks a stored or posted resolution and narrows it to `OutputResolution`; `OUTPUT_RESOLUTIONS.includes()` takes no plain `string`.
 
 ### Upgrading to 0.4
 
@@ -105,7 +111,7 @@ app.post('/api/generate', async (req, res) => {
 
 A browser may request a scope's model list, but a generation route remains pinned to its own scoped client. The browser cannot select a broader policy by changing its request body.
 
-`run()`, and `finish` in `handleImageRequest()`, get an `ImageResult`: the image's `dataUrl`, the `provider` and `model` that made it, the provider's `taskId`, and `usage`, the usage and billing the provider reported. `usage` is never estimated and is `undefined` when the provider reported nothing (ADR 0005). To record spend, keep one record per `taskId`. ToAPIs billing may still be `pending`, so re-read the task with `getToapisTask()` from `@hk01/pi-ai-extra-toapis`, passing the same `baseUrl` as `toapis.baseUrl`, before treating the amount as final. For a price estimate instead, use `estimateImageCostUsd()`.
+`run()`, and `finish` in `handleImageRequest()`, get an `ImageResult`: the image's `dataUrl`, the `provider` and `model` that made it, the provider's `taskId`, and `usage` (an `ImageUsage`), the usage and billing the provider reported. `usage` is never estimated and is `undefined` when the provider reported nothing (ADR 0005). To record spend, keep one record per `taskId`. ToAPIs billing may still be `pending`, so re-read the task with `getToapisTask()` from `@hk01/pi-ai-extra-toapis`, passing the same `baseUrl` as `toapis.baseUrl`, before treating the amount as final. For a price estimate instead, use `estimateImageCostUsd()`.
 
 ## Browser
 

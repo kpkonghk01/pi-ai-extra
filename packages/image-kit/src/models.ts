@@ -5,7 +5,10 @@
 
 export type ImageProvider = 'google' | 'kie' | 'toapis';
 
-export type OutputResolution = '1K' | '2K' | '4K';
+/** Every resolution a request can ask for, smallest first; a model lists the ones it serves in `resolutions`. */
+export const OUTPUT_RESOLUTIONS = ['1K', '2K', '4K'] as const;
+
+export type OutputResolution = (typeof OUTPUT_RESOLUTIONS)[number];
 
 /**
  * Resolutions that only models listing them can serve. Any other resolution is best effort:

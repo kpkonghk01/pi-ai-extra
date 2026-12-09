@@ -29,6 +29,7 @@ import {
   type CataloguePolicy,
 } from "./catalogue.ts";
 import {
+  OUTPUT_RESOLUTIONS,
   STRICT_RESOLUTIONS,
   TEMPERATURE_SUPPORT_NOTE,
   ratioValue,
@@ -72,6 +73,9 @@ export type {
   CataloguePolicy,
   CatalogueScopePolicy,
 } from "./catalogue.ts";
+
+/** Re-exports the types of `ImageResult.usage` and its `billingStatus`: what the provider reported for the task (ADR 0005). */
+export type { BillingStatus, ImageUsage } from "@hk01/pi-ai-extra-kie";
 
 /** Re-encodes a reference image the model cannot take as is (for example WebP for Seedream, or too large). */
 export type ReferenceConverter = (
@@ -143,7 +147,7 @@ export interface PreparedImageRequest {
   systemInstruction: string | undefined;
   referenceImages: string[];
   aspectRatio: string | undefined;
-  resolution: string | undefined;
+  resolution: OutputResolution | undefined;
   temperature: number | undefined;
 }
 
@@ -212,8 +216,6 @@ const CATALOGUES: Record<ImageProvider, readonly ImageModelInfo[]> = {
   kie: KIE_IMAGE_MODELS,
   toapis: TOAPIS_IMAGE_MODELS,
 };
-
-const OUTPUT_RESOLUTIONS: readonly OutputResolution[] = ["1K", "2K", "4K"];
 
 /**
  * KIE GPT Image 2 values that are unavailable at a resolution. The catalogue states these only
@@ -561,7 +563,7 @@ function createStaticImageClient(
     requested: OutputResolution | undefined,
     label: string,
     base: ImageErrorDetails,
-  ): string | undefined {
+  ): OutputResolution | undefined {
     if (requested === undefined) return undefined;
     if (info.resolution?.values.includes(requested)) return requested;
     if (STRICT_RESOLUTIONS.includes(requested)) {

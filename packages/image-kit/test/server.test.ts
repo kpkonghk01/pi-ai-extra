@@ -19,7 +19,9 @@ import {
   type ImageClientConfig,
   type ImagePart,
   type ImageRequest,
+  type ImageUsage,
 } from "../src/server.ts";
+import type { OutputResolution } from "../src/models.ts";
 
 const POLICY: CataloguePolicy = { scopes: { test: {} } };
 const KEYS = {
@@ -339,6 +341,18 @@ describe("prepare: validation before any provider call", () => {
 });
 
 describe("prepare: resolution, aspect ratio and reference format", () => {
+  it("returns the resolution it will send as an OutputResolution", async () => {
+    const prepared = await client().prepare(
+      request({
+        appModelId: "kie:gpt-image-2",
+        aspectRatio: "1:1",
+        resolution: "2K",
+      }),
+    );
+    const resolution: OutputResolution | undefined = prepared.resolution;
+    assert.equal(resolution, "2K");
+  });
+
   it("uses a native ratio or the nearest supported ratio", async () => {
     const aspect = async (
       appModelId: string,
@@ -516,7 +530,8 @@ describe("run", () => {
     ]);
     const kit = client({ fetch: fake.fetch });
     const reported = await kit.run(await kit.prepare(request()));
-    assert.deepEqual(reported.usage, {
+    const usage: ImageUsage | undefined = reported.usage;
+    assert.deepEqual(usage, {
       tokens: { input: 8, output: 2, total: 10 },
     });
     const unreported = await kit.run(await kit.prepare(request()));
