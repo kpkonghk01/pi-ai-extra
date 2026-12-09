@@ -24,6 +24,12 @@ The consumer owns user-facing selection, server-side secret configuration, and p
 
 Bring Your Own Key. The consumer application supplies its provider API key at runtime from server-side secret configuration. Adapter packages do not read environment variables, persist keys, or expose keys to browser code. A multi-tenant consumer creates one chat kit per tenant, from that tenant's keys; two keys for the same provider are two chat kits.
 
+## Google Agent Platform
+
+Google's enterprise AI platform, formerly Vertex AI; its provider id is pi-ai's `google-vertex`. It is a provider of its own, separate from Google AI Studio (the Gemini API), even where both serve a model with the same ID: it has its own keys, its own catalogue and its own model availability. In express mode it takes only an API key and serves only the models Google lists for express mode.
+
+_Avoid_: Agent Platform as a setting of the Google AI Studio provider
+
 ## Reference image
 
 An image supplied to an image operation to preserve, transform, or use as a composition/style reference. Each model operation defines its own reference-image limit and accepted input form.

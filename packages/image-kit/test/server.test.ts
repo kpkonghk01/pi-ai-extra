@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  bytesResponse,
   createFakeFetch,
   dataUrl,
   GIF_BYTES,
@@ -520,6 +521,60 @@ describe("run", () => {
     });
     const unreported = await kit.run(await kit.prepare(request()));
     assert.equal(unreported.usage, undefined);
+  });
+
+  it("sends ToAPIs requests to the configured hosts", async () => {
+    const fake = createFakeFetch([
+      {
+        method: "POST",
+        url: "https://api.toapis.cn/v1/images/generations",
+        respond: () => jsonResponse({ id: "tsk_1" }),
+      },
+      {
+        method: "GET",
+        url: "https://api.toapis.cn/v1/images/generations/tsk_1",
+        respond: () =>
+          jsonResponse({
+            id: "tsk_1",
+            object: "generation.task",
+            status: "completed",
+            result: {
+              type: "image",
+              data: [{ url: "https://files.toapis.com/generated/1.png" }],
+            },
+          }),
+      },
+      {
+        method: "GET",
+        url: "https://files.toapis.cn/generated/1.png",
+        respond: () => bytesResponse(PNG_BYTES, "image/png"),
+      },
+    ]);
+    const kit = client({
+      fetch: fake.fetch,
+      toapis: {
+        baseUrl: "https://api.toapis.cn",
+        resultBaseUrl: "https://files.toapis.cn",
+      },
+    });
+    const result = await kit.run(
+      await kit.prepare(
+        request({
+          appModelId: "toapis:gpt-image-2",
+          parts: [{ text: "Make a card." }],
+          aspectRatio: "16:9",
+        }),
+      ),
+    );
+    assert.equal(result.dataUrl, PNG);
+    assert.deepEqual(
+      fake.calls.map((call) => call.url),
+      [
+        "https://api.toapis.cn/v1/images/generations",
+        "https://api.toapis.cn/v1/images/generations/tsk_1",
+        "https://files.toapis.cn/generated/1.png",
+      ],
+    );
   });
 
   it("turns package errors into messages that name provider, model and canonical family ID", async () => {

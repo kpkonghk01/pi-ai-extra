@@ -18,6 +18,7 @@ import {
   TOAPIS_IMAGE_MODELS,
   generateToapisImage,
   type ToapisImageRequest,
+  type ToapisImageSettings,
 } from "@hk01/pi-ai-extra-toapis";
 import {
   descriptionForFamily,
@@ -90,6 +91,12 @@ export interface ImageClientConfig {
   convertReference?: ReferenceConverter;
   /** Extra non-credential headers for Google (AI Studio apps send `User-Agent: aistudio-build`). */
   googleHeaders?: Record<string, string>;
+  /**
+   * ToAPIs hosts: `baseUrl` for uploads and image tasks, `resultBaseUrl` for downloading result
+   * images (mainland China: `https://api.toapis.cn` and `https://files.toapis.cn`). Default:
+   * ToAPIs' own hosts.
+   */
+  toapis?: Pick<ToapisImageSettings, "baseUrl" | "resultBaseUrl">;
   /**
    * Server-side secrets, read at call time (pass `process.env`). The kit never reads the
    * environment by itself, like the provider packages (ADR 0003).
@@ -711,6 +718,8 @@ function createStaticImageClient(
       return generateKieImage(common as KieImageRequest);
     return generateToapisImage({
       ...common,
+      baseUrl: config.toapis?.baseUrl,
+      resultBaseUrl: config.toapis?.resultBaseUrl,
       clientBusinessId,
       // Seedream adds a watermark by default; the apps never had one.
       watermark: prepared.info.watermark ? false : undefined,

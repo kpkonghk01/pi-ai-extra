@@ -217,6 +217,43 @@ describe("generateToapisImage", () => {
     await generateToapisImage({ ...base, baseUrl: "https://api.toapis.cn/", model: "gpt-image-2", prompt: "p", fetch: fake.fetch });
     assert.equal(fake.calls.length, 3);
   });
+
+  it("downloads results from resultBaseUrl, keeping each result's path and query", async () => {
+    const fake = createFakeFetch([
+      { method: "POST", url: SUBMIT_URL, respond: () => jsonResponse({ id: "tsk_1" }) },
+      {
+        method: "GET",
+        url: STATUS_URL,
+        respond: status("completed", { result: { type: "image", data: [{ url: `${RESULT_URL}?sig=1` }] } }),
+      },
+      { method: "GET", url: "https://files.toapis.cn/generated/1.png?sig=1", respond: () => bytesResponse(PNG_BYTES, "image/png") },
+    ]);
+    const result = await generateToapisImage({
+      ...base,
+      resultBaseUrl: "https://files.toapis.cn/",
+      model: "gpt-image-2",
+      prompt: "p",
+      fetch: fake.fetch,
+    });
+    assert.equal(result.images.length, 1);
+    assert.equal(fake.calls.at(-1)?.url, "https://files.toapis.cn/generated/1.png?sig=1");
+  });
+
+  it("keeps resultBaseUrl's path but not its own query or fragment", async () => {
+    const fake = createFakeFetch([
+      { method: "POST", url: SUBMIT_URL, respond: () => jsonResponse({ id: "tsk_1" }) },
+      { method: "GET", url: STATUS_URL, respond: completed },
+      { method: "GET", url: "https://proxy.example/toapis/generated/1.png", respond: () => bytesResponse(PNG_BYTES, "image/png") },
+    ]);
+    await generateToapisImage({
+      ...base,
+      resultBaseUrl: "https://proxy.example/toapis/?x=1#f",
+      model: "gpt-image-2",
+      prompt: "p",
+      fetch: fake.fetch,
+    });
+    assert.equal(fake.calls.at(-1)?.url, "https://proxy.example/toapis/generated/1.png");
+  });
 });
 
 describe("ToAPIs catalogue and pi-ai adapters", () => {

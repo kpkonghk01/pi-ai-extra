@@ -104,7 +104,7 @@ export interface ToapisProviderOptions {
   /** Chat host. Default `https://api.toapis.com`; mainland China users may choose `https://api.toapis.cn` explicitly. */
   baseUrl?: string | undefined;
   /**
-   * Image helper settings (`baseUrl`, `poll`, `clientBusinessId`) applied to every image request.
+   * Image helper settings (`baseUrl`, `resultBaseUrl`, `poll`, `clientBusinessId`) applied to every image request.
    * The image host is set here, independently of the chat `baseUrl`.
    */
   imageSettings?: ToapisImageSettings | undefined;
