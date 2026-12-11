@@ -16,8 +16,8 @@ Only `/server` imports provider packages, so browser bundles never contain provi
 Install matching pinned release assets. A provider release adds its catalogue models; image-kit 0.2 derives non-excluded families automatically.
 
 ```json
-"@hk01/pi-ai-extra-google": "https://github.com/kpkonghk01/pi-ai-extra/releases/download/google-v0.10.0/hk01-pi-ai-extra-google-0.10.0.tgz",
-"@hk01/pi-ai-extra-image-kit": "https://github.com/kpkonghk01/pi-ai-extra/releases/download/image-kit-v0.5.0/hk01-pi-ai-extra-image-kit-0.5.0.tgz",
+"@hk01/pi-ai-extra-google": "https://github.com/kpkonghk01/pi-ai-extra/releases/download/google-v0.11.0/hk01-pi-ai-extra-google-0.11.0.tgz",
+"@hk01/pi-ai-extra-image-kit": "https://github.com/kpkonghk01/pi-ai-extra/releases/download/image-kit-v0.6.0/hk01-pi-ai-extra-image-kit-0.6.0.tgz",
 "@hk01/pi-ai-extra-kie": "https://github.com/kpkonghk01/pi-ai-extra/releases/download/kie-v0.10.0/hk01-pi-ai-extra-kie-0.10.0.tgz",
 "@hk01/pi-ai-extra-toapis": "https://github.com/kpkonghk01/pi-ai-extra/releases/download/toapis-v0.10.0/hk01-pi-ai-extra-toapis-0.10.0.tgz"
 ```
@@ -36,6 +36,12 @@ The app does **not** maintain a complete allowlist. It owns a default policy and
 - a policy key that no installed catalogue declares (for example after a provider drops a family) makes `createImageClient()` throw at startup; remove the stale key.
 
 The selector order is Google, ToAPIs, then KIE. Models within a provider keep provider catalogue declaration order.
+
+### Upgrading to 0.6
+
+- Requires `@hk01/pi-ai-extra-google` 0.11.0 or later. The kit tells Google not to follow redirects when it downloads a reference, an option older releases reject.
+- `ImageModelView` has a new field, `maxReferenceBytes`. Code that reads views needs no change. Code that builds one itself, such as a test double, must set it.
+- [Linked references](#linked-references) are new and off by default: nothing changes until the app sets `referenceHosts`.
 
 ### Upgrading to 0.5
 
@@ -113,6 +119,32 @@ A browser may request a scope's model list, but a generation route remains pinne
 
 `run()`, and `finish` in `handleImageRequest()`, get an `ImageResult`: the image's `dataUrl`, the `provider` and `model` that made it, the provider's `taskId`, and `usage` (an `ImageUsage`), the usage and billing the provider reported. `usage` is never estimated and is `undefined` when the provider reported nothing (ADR 0005). To record spend, keep one record per `taskId`. ToAPIs billing may still be `pending`, so re-read the task with `getToapisTask()` from `@hk01/pi-ai-extra-toapis`, passing the same `baseUrl` as `toapis.baseUrl`, before treating the amount as final. For a price estimate instead, use `estimateImageCostUsd()`.
 
+### Linked references
+
+A reference image can be an https link instead of its bytes: an `ImagePart` with `fileData: { fileUri }`, Gemini's name for a linked part. Linked and inline parts mix in prompt order. The app allows the hosts links may come from ([ADR 0012](../../docs/adr/0012-linked-reference-images.md)):
+
+```ts
+import { createImageClient, type CataloguePolicy, type ImagePart } from '@hk01/pi-ai-extra-image-kit/server';
+
+const policy: CataloguePolicy = { scopes: { chat: {} } };
+const imageClient = createImageClient({
+  app: 'gem-chat',
+  policy,
+  env: process.env,
+  referenceHosts: ['cdn.example.com'],
+});
+
+const parts: ImagePart[] = [{ fileData: { fileUri: 'https://cdn.example.com/logo.png' } }, { text: prompt }];
+```
+
+- `referenceHosts` is the Reference host allow-list: exact hostnames in lowercase, as a URL writes them, or `"any"` for every host. Unset or empty, every Linked reference is refused.
+- Whatever the setting, a link must be https, name a host (never an IP address) and use the default port.
+- Before any provider call, `prepare()` reads each link's first 32 bytes with a ranged GET (`Range: bytes=0-31`), without following redirects, and gives each link 15 seconds. The link must answer 200 or 206. Its first bytes must show a type in the model's `acceptedMimeTypes`; the `content-type` header is not read. Its size, the `Content-Range` total or else a 200's `Content-Length`, must be known and no more than the model's `maxReferenceBytes`.
+- Every problem `prepare()` finds with a link is `invalid_reference` (HTTP 400), before any provider call. For a host that is not allowed, the message names the host. A link that changes after `prepare()` fails in `run()` with the provider's error instead: for example, one that now redirects fails Google's download with `http` and the 3xx status.
+- `convertReference` converts Inline references only. A Linked reference the model cannot take, for example WebP for Seedream, is refused.
+- ToAPIs and KIE get the link as is, with no upload, and fetch it themselves. Google downloads it, refusing redirects, and sends it inline. An S3 presigned GET link works (a HEAD on it would fail): sign it for at least as long as the whole request takes, since the provider fetches it after `prepare()`.
+- With `"any"`, the server fetches links your users choose. The https, IP and redirect rules keep plain-http endpoints, such as cloud metadata, out of reach. They do not stop a public hostname that your server's DNS resolves to an internal https service.
+
 ## Browser
 
 ```tsx
@@ -152,6 +184,7 @@ Known incompatibility is displayed before request submission through a disabled 
 
 - One request, one provider operation: no provider/model fallback and no billed retry.
 - Reference images are never dropped. Dynamic reference count, prompt length, image format, resolution, temperature and key failures are rejected before a provider call and are visible to the user.
+- Linked references come only from the hosts the app allows, and are checked before a provider call.
 - Aspect ratio uses the selected operation's native ratio where possible, otherwise its nearest supported ratio. Edits can keep input aspect where supported.
 - Long tasks stream NDJSON (`start`, 10-second `ping`, `complete` or `error`). Browser disconnect aborts polling, but a task already submitted can still be billed.
 - Errors retain canonical app model family ID, actual provider operation, code, HTTP status and task ID.
