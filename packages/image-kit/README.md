@@ -124,6 +124,9 @@ A browser may request a scope's model list, but a generation route remains pinne
 A reference image can be an https link instead of its bytes: an `ImagePart` with `fileData: { fileUri }`, Gemini's name for a linked part. Linked and inline parts mix in prompt order. The app allows the hosts links may come from ([ADR 0012](../../docs/adr/0012-linked-reference-images.md)):
 
 ```ts
+import { createImageClient, type CataloguePolicy, type ImagePart } from '@hk01/pi-ai-extra-image-kit/server';
+
+const policy: CataloguePolicy = { scopes: { chat: {} } };
 const imageClient = createImageClient({
   app: 'gem-chat',
   policy,
