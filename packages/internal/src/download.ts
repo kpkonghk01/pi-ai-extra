@@ -39,7 +39,7 @@ export async function downloadImage(ctx: OperationContext, url: string, options:
     operation: "download",
     taskId: options.taskId,
     timeoutMs: options.timeoutMs,
-    ...(options.followRedirects === false ? { redirect: "manual" as const } : {}),
+    followRedirects: options.followRedirects,
   };
   return withRetry(ctx, options.retry, "download", options.taskId, () => downloadOnce(ctx, request, options.maxBytes));
 }
@@ -47,7 +47,7 @@ export async function downloadImage(ctx: OperationContext, url: string, options:
 async function downloadOnce(ctx: OperationContext, request: HttpRequest, maxBytes: number): Promise<DownloadedImage> {
   const { response, toError } = await openRequest(ctx, request);
   // A fetch that hides the 3xx (as browsers do) answers "opaqueredirect" with status 0.
-  if (request.redirect === "manual" && (response.type === "opaqueredirect" || (response.status >= 300 && response.status < 400))) {
+  if (request.followRedirects === false && (response.type === "opaqueredirect" || (response.status >= 300 && response.status < 400))) {
     await response.body?.cancel().catch(() => undefined);
     throw contextError(ctx, `Download of ${describeUrl(request.url)} was redirected (HTTP ${response.status}); redirects are not followed.`, {
       code: "http",

@@ -369,6 +369,8 @@ async function probeProblem(
   info: ImageModelInfo,
   fetch: typeof globalThis.fetch,
 ): Promise<string | null> {
+  const unreachable = (error: unknown): string =>
+    `無法讀取連結（${error instanceof Error ? error.message : String(error)}）`;
   let response: Response;
   try {
     response = await fetch(link, {
@@ -378,7 +380,7 @@ async function probeProblem(
       signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
     });
   } catch (error) {
-    return `無法讀取連結（${error instanceof Error ? error.message : String(error)}）`;
+    return unreachable(error);
   }
   // A fetch that hides the 3xx (as browsers do) answers "opaqueredirect" with status 0.
   const statusProblem =
@@ -392,15 +394,14 @@ async function probeProblem(
     await response.body?.cancel().catch(() => undefined);
     return statusProblem;
   }
-  const mimeType = sniffMimeType(await firstBytes(response, PROBE_BYTES));
-  const { acceptedMimeTypes } = info.referenceImages;
-  if (!mimeType)
-    return `格式無法辨識（接受 ${acceptedMimeTypes.join("、")}）`;
-  if (!(acceptedMimeTypes as readonly string[]).includes(mimeType))
-    return `格式 ${mimeType} 不被接受（接受 ${acceptedMimeTypes.join("、")}）`;
-  const size = linkedSize(response);
-  if (size === undefined) return "無法得知大小（主機沒有回報檔案大小）";
-  return sizeProblem(size, info.referenceImages.maxInlineBytes);
+  let head: Uint8Array;
+  try {
+    head = await firstBytes(response, PROBE_BYTES);
+  } catch (error) {
+    // The host dropped the connection, or the timeout fired, after the headers.
+    return unreachable(error);
+  }
+  return imageProblem(sniffMimeType(head), linkedSize(response), info);
 }
 
 /** The whole image's size: a 206's Content-Range total, else a 200's Content-Length; undefined when the host does not say. */
@@ -412,9 +413,20 @@ function linkedSize(response: Response): number | undefined {
   return value !== undefined && /^\d+$/.test(value) ? Number(value) : undefined;
 }
 
-function sizeProblem(bytes: number, maxBytes: number): string | null {
-  return bytes > maxBytes
-    ? `大小 ${(bytes / 1_048_576).toFixed(1)} MB 超過上限 ${(maxBytes / 1_048_576).toFixed(0)} MB`
+/** Why the model cannot take an image of this type and size (undefined: not known), or null when it can. */
+function imageProblem(
+  mimeType: string | undefined,
+  bytes: number | undefined,
+  info: ImageModelInfo,
+): string | null {
+  const { acceptedMimeTypes, maxInlineBytes } = info.referenceImages;
+  const accepted = `接受 ${acceptedMimeTypes.join("、")}`;
+  if (!mimeType) return `格式無法辨識（${accepted}）`;
+  if (!(acceptedMimeTypes as readonly string[]).includes(mimeType))
+    return `格式 ${mimeType} 不被接受（${accepted}）`;
+  if (bytes === undefined) return "無法得知大小（主機沒有回報檔案大小）";
+  return bytes > maxInlineBytes
+    ? `大小 ${(bytes / 1_048_576).toFixed(1)} MB 超過上限 ${(maxInlineBytes / 1_048_576).toFixed(0)} MB`
     : null;
 }
 
@@ -477,10 +489,7 @@ function referenceProblem(
 ): string | null {
   const facts = inspectDataUrl(dataUrl);
   if (!facts) return "不是 base64 data URL";
-  const { acceptedMimeTypes, maxInlineBytes } = info.referenceImages;
-  if (!(acceptedMimeTypes as readonly string[]).includes(facts.mimeType))
-    return `格式 ${facts.mimeType} 不被接受（接受 ${acceptedMimeTypes.join("、")}）`;
-  return sizeProblem(facts.bytes, maxInlineBytes);
+  return imageProblem(facts.mimeType, facts.bytes, info);
 }
 
 function packageErrorDetails(

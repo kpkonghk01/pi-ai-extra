@@ -9,6 +9,7 @@ import {
   JPEG_BYTES,
   jsonResponse,
   PNG_BYTES,
+  redirectingResponder,
   type RecordedRequest,
 } from "@hk01/pi-ai-extra-internal/testing";
 import { generateGoogleImage, GOOGLE_IMAGE_MODELS, isPiAiExtraError, type GoogleImageRequest } from "../src/index.ts";
@@ -140,17 +141,13 @@ describe("generateGoogleImage", () => {
     assert.deepEqual(parts?.[1], { inlineData: { mimeType: "image/png", data: PNG_B64 } });
   });
 
-  it("refuses a redirected URL reference when followReferenceRedirects is false, and follows it by default", async () => {
+  it("refuses a reference link that redirects when followReferenceRedirects is false, and follows it by default", async () => {
     const routes = () =>
       createFakeFetch([
         {
           method: "GET",
           url: "https://cdn.example.com/logo.png",
-          // As fetch does: follow by default, or return the 3xx itself when asked not to.
-          respond: (call) =>
-            call.redirect === "manual"
-              ? new Response(null, { status: 302, headers: { location: "https://internal.example/logo.png" } })
-              : bytesResponse(PNG_BYTES, "image/png"),
+          respond: redirectingResponder(() => bytesResponse(PNG_BYTES, "image/png")),
         },
         { method: "POST", url: PRO_URL, respond: imageResponse },
       ]);

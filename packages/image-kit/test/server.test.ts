@@ -8,6 +8,7 @@ import {
   JPEG_BYTES,
   jsonResponse,
   PNG_BYTES,
+  redirectingResponder,
 } from "@hk01/pi-ai-extra-internal/testing";
 import {
   AppImageError,
@@ -41,6 +42,9 @@ const WEBP = dataUrl(WEBP_BYTES, "image/webp");
 const AVIF_BYTES = new Uint8Array([
   0, 0, 0, 0x1c, 0x66, 0x74, 0x79, 0x70, 0x61, 0x76, 0x69, 0x66, 0, 0, 0, 0,
 ]);
+/** A Linked reference on a host the tests allow (`referenceHosts: ["cdn.example.com"]`). */
+const LINK = "https://cdn.example.com/a.png";
+const linked = (fileUri: string): ImagePart => ({ fileData: { fileUri } });
 
 function client(overrides: Partial<Omit<ImageClientConfig, "policy">> = {}) {
   return createImageClient({
@@ -457,9 +461,6 @@ describe("prepare: resolution, aspect ratio and reference format", () => {
 });
 
 describe("prepare: Linked references", () => {
-  const LINK = "https://cdn.example.com/a.png";
-  const linked = (fileUri: string): ImagePart => ({ fileData: { fileUri } });
-
   it("refuses every link while the Reference host allow-list is unset or empty", async () => {
     for (const referenceHosts of [undefined, []]) {
       const fake = createFakeFetch([]);
@@ -537,11 +538,7 @@ describe("prepare: Linked references", () => {
       {
         method: "GET",
         url: LINK,
-        // As fetch does: follow by default, or return the 3xx itself when asked not to.
-        respond: (call) =>
-          call.redirect === "manual"
-            ? new Response(null, { status: 302, headers: { location: "https://internal.example/a.png" } })
-            : partial(PNG_BYTES, 2_000_000),
+        respond: redirectingResponder(() => partial(PNG_BYTES, 2_000_000)),
       },
     ]);
     const error = await rejectsWith(
@@ -673,6 +670,32 @@ describe("prepare: Linked references", () => {
     );
     assert.match(error.message, /無法讀取連結.*fetch failed/);
   });
+
+  it("refuses a link whose body fails after the headers", async () => {
+    const fake = createFakeFetch([
+      {
+        method: "GET",
+        url: LINK,
+        respond: () =>
+          new Response(
+            new ReadableStream({
+              pull(controller) {
+                controller.error(new TypeError("terminated"));
+              },
+            }),
+            { status: 206, headers: { "content-range": "bytes 0-31/2000000" } },
+          ),
+      },
+    ]);
+    const error = await rejectsWith(
+      client({ fetch: fake.fetch, referenceHosts: ["cdn.example.com"] }).prepare(
+        request({ parts: [linked(LINK)] }),
+      ),
+      "invalid_reference",
+      400,
+    );
+    assert.match(error.message, /無法讀取連結.*terminated/);
+  });
 });
 
 describe("partsToPrompt", () => {
@@ -793,7 +816,6 @@ describe("run", () => {
   });
 
   it("has Google download a Linked reference, refusing a redirect the link gained after the probe", async () => {
-    const LINK = "https://cdn.example.com/a.png";
     const answer = () =>
       jsonResponse({
         responseId: "r1",
@@ -809,16 +831,16 @@ describe("run", () => {
         {
           method: "GET",
           url: LINK,
-          respond: (call) =>
+          // The probe (ranged) always gets the image; the download may meet a redirect.
+          respond: (call, signal) =>
             call.headers.range
               ? partial(PNG_BYTES, PNG_BYTES.byteLength)
-              : redirectDownload && call.redirect === "manual"
-                ? new Response(null, { status: 302, headers: { location: "https://internal.example/a.png" } })
-                : bytesResponse(PNG_BYTES, "image/png"),
+              : (redirectDownload ? redirectingResponder(download) : download)(call, signal),
         },
         { method: "POST", url: GOOGLE_URL, respond: answer },
       ]);
-    const parts: ImagePart[] = [{ fileData: { fileUri: LINK } }, { text: "Make a card." }];
+    const download = () => bytesResponse(PNG_BYTES, "image/png");
+    const parts: ImagePart[] = [linked(LINK), { text: "Make a card." }];
 
     const plain = fake(false);
     const kit = client({ fetch: plain.fetch, referenceHosts: ["cdn.example.com"] });
@@ -841,7 +863,6 @@ describe("run", () => {
   });
 
   it("passes a Linked reference to ToAPIs as the link, without uploading it", async () => {
-    const LINK = "https://cdn.example.com/a.png";
     const fake = createFakeFetch([
       { method: "GET", url: LINK, respond: () => partial(PNG_BYTES, PNG_BYTES.byteLength) },
       {
@@ -871,7 +892,7 @@ describe("run", () => {
       await kit.prepare(
         request({
           appModelId: "toapis:gpt-image-2",
-          parts: [{ fileData: { fileUri: LINK } }, { text: "Make a card." }],
+          parts: [linked(LINK), { text: "Make a card." }],
         }),
       ),
     );

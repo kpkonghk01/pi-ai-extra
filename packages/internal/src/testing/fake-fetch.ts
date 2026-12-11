@@ -74,6 +74,17 @@ export function textResponse(text: string, status: number, contentType: string =
   return new Response(text, { status, headers: { "content-type": contentType } });
 }
 
+/**
+ * A URL that redirects, answered as fetch does: the target's response (`followed`) by default,
+ * or the 302 itself when the request asks not to follow (`redirect: "manual"`).
+ */
+export function redirectingResponder(followed: Responder): Responder {
+  return (request, signal) =>
+    request.redirect === "manual"
+      ? new Response(null, { status: 302, headers: { location: "https://internal.example/elsewhere.png" } })
+      : followed(request, signal);
+}
+
 /** A request that never answers until its signal aborts (for timeout and cancellation tests). */
 export function hangingResponse(_request: RecordedRequest, signal: AbortSignal | undefined): Promise<Response> {
   return new Promise((_resolve, reject) => {

@@ -8,6 +8,7 @@ export {
   JPEG_BYTES,
   jsonResponse,
   PNG_BYTES,
+  redirectingResponder,
   textResponse,
   type FakeFetch,
   type FakeRoute,

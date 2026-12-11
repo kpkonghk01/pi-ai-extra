@@ -44,7 +44,7 @@ Image kit 0.6.0 takes a Linked reference wherever it takes an Inline reference.
 - **Hand-off.** A Linked reference reaches its provider package as the https link.
   - ToAPIs and KIE pass it to the provider.
   - The Google package downloads it. Image kit tells it not to follow redirects for that download, through a new option whose default keeps the package's current behaviour. Downloads of results are unchanged.
-- **Errors.** Every problem with a Linked reference is `invalid_reference` (HTTP 400), before any provider call. For a host that is not allowed, the message names the host.
+- **Errors.** Every problem Image kit finds with a Linked reference is `invalid_reference` (HTTP 400), before any provider call. For a host that is not allowed, the message names the host. A link that changes after the probe fails later, with the provider package's error: for example, Google's refused redirect is `http` with the 3xx status.
 - **Size.** `maxInlineBytes` caps a Linked reference too. `ImageModelView` exposes it as `maxReferenceBytes`, so a consumer can check an image before sending it.
 
 ## Considered options

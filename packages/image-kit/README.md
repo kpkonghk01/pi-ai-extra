@@ -134,10 +134,10 @@ const imageClient = createImageClient({
 const parts: ImagePart[] = [{ fileData: { fileUri: 'https://cdn.example.com/logo.png' } }, { text: prompt }];
 ```
 
-- `referenceHosts` is the Reference host allow-list: exact hostnames, or `"any"` for every host. Unset or empty, every Linked reference is refused.
+- `referenceHosts` is the Reference host allow-list: exact hostnames in lowercase, as a URL writes them, or `"any"` for every host. Unset or empty, every Linked reference is refused.
 - Whatever the setting, a link must be https, name a host (never an IP address) and use the default port.
-- Before any provider call, `prepare()` reads each link's first 32 bytes with a ranged GET (`Range: bytes=0-31`), without following redirects. The link must answer 200 or 206. Its first bytes must show a type in the model's `acceptedMimeTypes`; the `content-type` header is not read. Its size, the `Content-Range` total or else a 200's `Content-Length`, must be known and no more than the model's `maxReferenceBytes`.
-- Every problem with a link is `invalid_reference` (HTTP 400), before any provider call. For a host that is not allowed, the message names the host.
+- Before any provider call, `prepare()` reads each link's first 32 bytes with a ranged GET (`Range: bytes=0-31`), without following redirects, and gives each link 15 seconds. The link must answer 200 or 206. Its first bytes must show a type in the model's `acceptedMimeTypes`; the `content-type` header is not read. Its size, the `Content-Range` total or else a 200's `Content-Length`, must be known and no more than the model's `maxReferenceBytes`.
+- Every problem `prepare()` finds with a link is `invalid_reference` (HTTP 400), before any provider call. For a host that is not allowed, the message names the host. A link that changes after `prepare()` fails in `run()` with the provider's error instead: for example, one that now redirects fails Google's download with `http` and the 3xx status.
 - `convertReference` converts Inline references only. A Linked reference the model cannot take, for example WebP for Seedream, is refused.
 - ToAPIs and KIE get the link as is, with no upload, and fetch it themselves. Google downloads it, refusing redirects, and sends it inline. An S3 presigned GET link works (a HEAD on it would fail): sign it for at least as long as the whole request takes, since the provider fetches it after `prepare()`.
 - With `"any"`, the server fetches links your users choose. The https, IP and redirect rules keep plain-http endpoints, such as cloud metadata, out of reach. They do not stop a public hostname that your server's DNS resolves to an internal https service.

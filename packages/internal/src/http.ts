@@ -18,8 +18,8 @@ export interface HttpRequest {
   operation: PiAiExtraOperation;
   taskId?: string | undefined;
   timeoutMs: number;
-  /** fetch's `redirect` mode. Default: fetch's own (`follow`). */
-  redirect?: RequestInit["redirect"] | undefined;
+  /** False: fetch returns a 3xx itself (`redirect: "manual"`) instead of following it. Default true. */
+  followRedirects?: boolean | undefined;
   /**
    * Only for idempotent requests (status polls, downloads, uploads of the same bytes).
    * Retries hit the same URL of the same provider on network errors, timeouts, 429 and 5xx.
@@ -65,7 +65,7 @@ export async function openRequest(ctx: OperationContext, request: HttpRequest): 
     signal: ctx.signal ? AbortSignal.any([ctx.signal, timeoutSignal]) : timeoutSignal,
     ...(request.headers ? { headers: request.headers } : {}),
     ...(request.body === undefined ? {} : { body: request.body }),
-    ...(request.redirect ? { redirect: request.redirect } : {}),
+    ...(request.followRedirects === false ? { redirect: "manual" as const } : {}),
   };
   const toError = (error: unknown): PiAiExtraError => transportError(ctx, request, timeoutSignal, error);
   try {

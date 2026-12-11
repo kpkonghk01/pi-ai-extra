@@ -109,7 +109,7 @@ Reference images are data URLs or public `http(s)` URLs. KIE and ToAPIs upload d
 | `maxOutputBytes` | Largest accepted result image (default 50 MiB). |
 | `fetch` | Custom fetch for tests or instrumentation. |
 
-Provider settings: KIE `apiBaseUrl`, `uploadBaseUrl`, `poll`; ToAPIs `baseUrl` (for example `https://api.toapis.cn`), `resultBaseUrl` (where result images are downloaded from, followed by each result's path and query; for example `https://files.toapis.cn`), `poll`, `clientBusinessId`; Google `baseUrl`, `headers` (non-credential only, for example `{ "User-Agent": "aistudio-build" }`), `followReferenceRedirects` (default `true`; `false` fails a request whose URL reference redirects, before Gemini is called).
+Provider settings: KIE `apiBaseUrl`, `uploadBaseUrl`, `poll`; ToAPIs `baseUrl` (for example `https://api.toapis.cn`), `resultBaseUrl` (where result images are downloaded from, followed by each result's path and query; for example `https://files.toapis.cn`), `poll`, `clientBusinessId`; Google `baseUrl`, `headers` (non-credential only, for example `{ "User-Agent": "aistudio-build" }`), `followReferenceRedirects` (default `true`; `false` fails a request whose reference link redirects, before Gemini is called).
 
 An option set to `undefined` counts as not set, so optional fields can be passed unconditionally. Any other unknown or misspelled key (for example `aspect_ratio`) is rejected with `invalid_request` instead of being ignored.
 
@@ -298,7 +298,7 @@ createToapisProvider({
 
 ### Upgrading to Google 0.11 and image-kit 0.6
 
-Google 0.11.0 is additive. `followReferenceRedirects: false` makes the download of a URL reference fail on a redirect, with code `http` and the 3xx status, instead of following it. The default (`true`) keeps the old behaviour, and result images are not affected.
+Google 0.11.0 is additive. `followReferenceRedirects: false` makes the download of a reference link fail on a redirect, with code `http` and the 3xx status, instead of following it. The default (`true`) keeps the old behaviour, and result images are not affected.
 
 Image-kit 0.6.0 requires Google 0.11.0 and takes Linked references: https links to reference images, from the hosts the app allows in `referenceHosts` ([ADR 0012](docs/adr/0012-linked-reference-images.md)). See the [image kit README](packages/image-kit/README.md#upgrading-to-06).
 
