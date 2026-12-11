@@ -39,8 +39,8 @@ The selector order is Google, ToAPIs, then KIE. Models within a provider keep pr
 
 ### Upgrading to 0.6
 
-- `ImageRequest` needs `aspectRatio` unless it sets `keepInputAspect: true`. Before, the type said `aspectRatio` was optional, but `prepare()` refused a request without one with HTTP 400 (`invalid_request`). Now such a request fails to type-check. A request read from a JSON body without narrowing still gets the 400.
-- With `keepInputAspect: true`, a model that cannot keep the input aspect by itself still needs `aspectRatio`. This happens when the request has no image or more than one, and on models that cannot keep it, such as ToAPIs GPT Image 2.6. For edits, pass the input image's own W:H as well.
+- Breaking type change: `ImageRequest` needs `aspectRatio` unless it sets `keepInputAspect: true`. Before, the type said `aspectRatio` was optional, but `prepare()` refused a request without one with HTTP 400 (`invalid_request`). Now such a request fails to type-check. Two kinds still reach the 400: a request read from a JSON body without narrowing, and, under `strict: false` (as in AI Studio apps), one that sets `aspectRatio: undefined` instead of leaving it out.
+- With `keepInputAspect: true`, a model that cannot keep the input aspect by itself still needs `aspectRatio`. This happens when the request has no reference image or more than one, and on every ToAPIs model but Seedream 5.5. For edits, pass the input image's own W:H as well.
 - `ImageRequest` is now a type alias for a union, so an `interface` cannot `extends` it. Use an intersection instead: `ImageRequest & { … }`.
 
 ### Upgrading to 0.5

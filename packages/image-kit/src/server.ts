@@ -116,6 +116,7 @@ export interface ImagePart {
   inlineData?: { data: string; mimeType: string };
 }
 
+/** The fields of an ImageRequest that do not depend on how the aspect is chosen. */
 interface ImageRequestFields {
   appModelId: string;
   parts: readonly ImagePart[];
@@ -143,7 +144,12 @@ export type ImageRequest = ImageRequestFields &
          */
         keepInputAspect?: boolean;
       }
-    | { aspectRatio?: string; keepInputAspect: true }
+    | {
+        /** Needed too where the model cannot keep the input aspect; see ImageRequest. */
+        aspectRatio?: string;
+        /** Keep the input image's aspect where the model can (Google: omit; KIE: "auto"). */
+        keepInputAspect: true;
+      }
   );
 
 export interface PreparedImageRequest {
