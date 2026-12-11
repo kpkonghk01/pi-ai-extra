@@ -136,7 +136,7 @@ const defaultModelId = 'google:gemini-nano-banana-2.1';
     className="…"
   />
   <ImageModelIssue model={findImageModel(models, modelId)} needs={needs} />
-</>;
+</>
 
 try {
   const { imageUrl } = await postImageRequest('/api/generate', body, abortController.signal);

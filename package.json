@@ -10,7 +10,7 @@
   "scripts": {
     "build": "pnpm --recursive --workspace-concurrency=1 run build",
     "check": "pnpm --recursive --workspace-concurrency=1 run check && pnpm run check:docs",
-    "check:docs": "pnpm --filter \"./packages/*\" run build && tsc --noEmit -p docs/migration/og-master && node docs/snippets/extract.mjs && tsc --noEmit -p docs/snippets",
+    "check:docs": "pnpm --filter \"./packages/*\" run build && tsc --noEmit -p docs/migration/og-master && node docs/snippets/extract.mts && tsc --noEmit -p docs/snippets",
     "test": "pnpm --recursive --workspace-concurrency=1 run test",
     "clean": "pnpm --recursive run clean",
     "pack:kie": "pnpm --filter @hk01/pi-ai-extra-kie pack --pack-destination ./release-artifacts",

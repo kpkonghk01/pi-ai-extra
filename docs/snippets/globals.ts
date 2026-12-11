@@ -2,7 +2,6 @@
 // helpers. Each has the type an app would give it, so a snippet that misuses one fails the check.
 import type { Api, Context, createModels, Message, Model } from "@earendil-works/pi-ai";
 import type { ChatDocument, ChatKit } from "@hk01/pi-ai-extra-chat-kit";
-import type { ImageRouteResponse } from "@hk01/pi-ai-extra-image-kit/server";
 
 /** The parts of an Express request the snippets read. */
 interface ExpressRequest {
@@ -10,10 +9,20 @@ interface ExpressRequest {
   body: { modelId: string };
 }
 
-/** The parts of an Express response the snippets use. */
-interface ExpressResponse extends ImageRouteResponse {
-  status(code: number): ExpressResponse;
-  json(body: unknown): ExpressResponse;
+/**
+ * The parts of an Express response the snippets use, as @types/express declares them (not taken
+ * from the kit), so passing `res` to handleImageRequest() checks that an Express response fits.
+ */
+interface ExpressResponse {
+  status(code: number): this;
+  json(body?: unknown): this;
+  setHeader(name: string, value: number | string | readonly string[]): this;
+  flushHeaders(): void;
+  write(chunk: string | Uint8Array): boolean;
+  end(): this;
+  on(event: string | symbol, listener: (...args: unknown[]) => void): this;
+  readonly writableEnded: boolean;
+  readonly destroyed: boolean;
 }
 
 type ExpressHandler = (req: ExpressRequest, res: ExpressResponse) => unknown;
@@ -32,6 +41,7 @@ declare global {
   const templateDataUrl: string;
   const photoDataUrl: string;
   const sourceDataUrl: string;
+  const referenceImages: string[];
   const mimeType: string;
   const data: string;
   const prompt: string;

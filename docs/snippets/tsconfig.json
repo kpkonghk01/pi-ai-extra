@@ -1,18 +1,22 @@
 {
-  // Type-checks the TypeScript blocks of README.md and packages/*/README.md, which extract.mjs
-  // writes to .out/ (one module each), as a strict consumer compiles them: against the packages'
-  // published declarations (dist/*.d.mts, so build first). globals.d.ts declares the values the
-  // snippets use without defining them, such as a key or a request.
+  // Type-checks the TypeScript blocks of README.md and packages/*/README.md, which extract.mts
+  // writes to .out/ (one module each), as the strictest consumer compiles them (the packages' own
+  // options): against the packages' published declarations (dist/*.d.mts, so build first).
+  // globals.ts declares the values the snippets use without defining them, such as a key or a
+  // request; it is a .ts file so that skipLibCheck does not skip it.
   "compilerOptions": {
-    "target": "ES2022",
+    "target": "ES2024",
     "module": "ESNext",
     "moduleResolution": "bundler",
     // No DOM: its globals (`history`, `prompt`, `name`) would shadow the snippets' own values.
-    // Node's types give the web APIs server code uses (fetch, AbortController, crypto).
+    // Node's types give the web APIs server code uses (fetch, AbortController, crypto). A browser
+    // snippet that needs `document` or an HTML element type needs a DOM project of its own.
     "lib": ["ES2024"],
     "types": ["node"],
     "jsx": "react-jsx",
     "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
     "skipLibCheck": true,
     "isolatedModules": true,
     "moduleDetection": "force",
@@ -36,5 +40,5 @@
       "react/jsx-runtime": ["../../packages/image-kit/node_modules/@types/react/jsx-runtime"]
     }
   },
-  "include": [".out/**/*.ts", ".out/**/*.tsx", "globals.d.ts"]
+  "include": [".out/**/*.ts", ".out/**/*.tsx", "globals.ts", "extract.mts"]
 }

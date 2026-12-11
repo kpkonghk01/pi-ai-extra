@@ -661,6 +661,8 @@ Both releases are additive, and a `google-vertex` turn needs both: chat-kit 0.3 
 3. **Generate / edit.** Read the secret on the server and call the helper. Text-to-image and editing differ only by `model` and `referenceImages`:
 
    ```ts
+   import { generateKieImage } from "@hk01/pi-ai-extra-kie";
+
    const result = await generateKieImage({
      apiKey: process.env.KIE_API_KEY!,
      model: referenceImages.length > 0 ? "gpt-image-2-image-to-image" : "gpt-image-2-text-to-image",
