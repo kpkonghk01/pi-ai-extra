@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isIP } from "node:net";
 import {
   GOOGLE_IMAGE_MODELS,
   generateGoogleImage,
@@ -91,8 +92,18 @@ export interface ImageClientConfig {
   /** Secret names to read per provider, first non-empty wins. Defaults below. */
   secretNames?: Partial<Record<ImageProvider, readonly string[]>>;
   providerLabels?: Partial<Record<ImageProvider, string>>;
-  /** Without one, a reference the model cannot take is rejected with HTTP 400. */
+  /**
+   * Converts an Inline reference the model cannot take. Without one, such a reference is rejected
+   * with HTTP 400. A Linked reference is never converted: one the model cannot take is rejected.
+   */
   convertReference?: ReferenceConverter;
+  /**
+   * Reference host allow-list: the hosts Linked references (`fileData` parts) may come from.
+   * Exact hostnames, or `"any"` for every host. Unset or empty: every Linked reference is refused.
+   * Whatever the setting, a link must be https to a named host (never an IP address) on the
+   * default port.
+   */
+  referenceHosts?: readonly string[] | "any";
   /** Extra non-credential headers for Google (AI Studio apps send `User-Agent: aistudio-build`). */
   googleHeaders?: Record<string, string>;
   /**
@@ -110,10 +121,15 @@ export interface ImageClientConfig {
   fetch?: typeof globalThis.fetch;
 }
 
-/** A Gemini-style part: a text label or an inline image, in prompt order. */
+/** A Gemini-style part: a text label, an Inline reference or a Linked reference, in prompt order. */
 export interface ImagePart {
   text?: string;
   inlineData?: { data: string; mimeType: string };
+  /**
+   * A Linked reference: an https link to the image, from a host in `referenceHosts`. `mimeType`
+   * is Gemini's field and is not trusted: the kit reads the image's first bytes instead.
+   */
+  fileData?: { fileUri: string; mimeType?: string };
 }
 
 export interface ImageRequest {
@@ -211,6 +227,11 @@ const DEFAULT_PROVIDER_LABELS: Record<ImageProvider, string> = {
   toapis: "ToAPIs 提供",
 };
 
+/** Bytes the probe asks for: enough to tell PNG, JPEG, GIF and WebP apart. */
+const PROBE_BYTES = 32;
+/** How long the probe may take to answer, per link. */
+const PROBE_TIMEOUT_MS = 15_000;
+
 const CATALOGUES: Record<ImageProvider, readonly ImageModelInfo[]> = {
   google: GOOGLE_IMAGE_MODELS,
   kie: KIE_IMAGE_MODELS,
@@ -284,37 +305,151 @@ function inputAspectValue(
     : null;
 }
 
+/** A reference image as the request gave it: a data URL (inline) or a link (linked). */
+interface PartReference {
+  kind: "inline" | "linked";
+  value: string;
+}
+
+function collectParts(parts: readonly ImagePart[]): {
+  prompt: string;
+  references: PartReference[];
+} {
+  const references: PartReference[] = [];
+  const lines: string[] = [];
+  for (const part of parts) {
+    if (part.inlineData) {
+      references.push({
+        kind: "inline",
+        value: `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`,
+      });
+      lines.push(`[Reference image ${references.length}]`);
+    } else if (part.fileData) {
+      references.push({ kind: "linked", value: part.fileData.fileUri });
+      lines.push(`[Reference image ${references.length}]`);
+    } else if (part.text) {
+      lines.push(part.text);
+    }
+  }
+  return { prompt: lines.join("\n\n"), references };
+}
+
 /** Gemini-style parts → one prompt with numbered image markers, images kept in order. */
 export function partsToPrompt(parts: readonly ImagePart[]): {
   prompt: string;
   referenceImages: string[];
 } {
-  const referenceImages: string[] = [];
-  const lines: string[] = [];
-  for (const part of parts) {
-    if (part.inlineData) {
-      referenceImages.push(
-        `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`,
-      );
-      lines.push(`[Reference image ${referenceImages.length}]`);
-    } else if (part.text) {
-      lines.push(part.text);
-    }
+  const { prompt, references } = collectParts(parts);
+  return { prompt, referenceImages: references.map(({ value }) => value) };
+}
+
+/** Why a Linked reference may not be used, or null when it may (before any request). */
+function linkProblem(
+  link: string,
+  referenceHosts: ImageClientConfig["referenceHosts"],
+): string | null {
+  if (!URL.canParse(link)) return "不是有效的連結";
+  const url = new URL(link);
+  if (url.protocol !== "https:") return "連結必須是 https";
+  // The URL parser writes every IPv4 form (decimal, hex) as dotted, and IPv6 in brackets.
+  const host = url.hostname;
+  if (isIP(host.replace(/^\[(.*)\]$/, "$1")) !== 0)
+    return `連結不可用 IP 位址（${host}）`;
+  if (url.port !== "") return `連結必須用預設連接埠（收到 ${url.port}）`;
+  if (referenceHosts === "any" || referenceHosts?.includes(host)) return null;
+  return `連結的主機 ${host} 不在允許清單（referenceHosts）內`;
+}
+
+/**
+ * Reads a Linked reference's first bytes with a ranged GET, before any provider call, and
+ * returns why the model cannot take it, or null when it can.
+ */
+async function probeProblem(
+  link: string,
+  info: ImageModelInfo,
+  fetch: typeof globalThis.fetch,
+): Promise<string | null> {
+  let response: Response;
+  try {
+    response = await fetch(link, {
+      method: "GET",
+      headers: { Range: `bytes=0-${PROBE_BYTES - 1}` },
+      redirect: "manual",
+      signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+    });
+  } catch (error) {
+    return `無法讀取連結（${error instanceof Error ? error.message : String(error)}）`;
   }
-  return { prompt: lines.join("\n\n"), referenceImages };
+  // A fetch that hides the 3xx (as browsers do) answers "opaqueredirect" with status 0.
+  const statusProblem =
+    response.type === "opaqueredirect" ||
+    (response.status >= 300 && response.status < 400)
+      ? `連結會轉址（HTTP ${response.status}），不接受轉址`
+      : response.status !== 200 && response.status !== 206
+        ? `讀取連結失敗（HTTP ${response.status}）`
+        : null;
+  if (statusProblem) {
+    await response.body?.cancel().catch(() => undefined);
+    return statusProblem;
+  }
+  const mimeType = sniffMimeType(await firstBytes(response, PROBE_BYTES));
+  const { acceptedMimeTypes } = info.referenceImages;
+  if (!mimeType)
+    return `格式無法辨識（接受 ${acceptedMimeTypes.join("、")}）`;
+  if (!(acceptedMimeTypes as readonly string[]).includes(mimeType))
+    return `格式 ${mimeType} 不被接受（接受 ${acceptedMimeTypes.join("、")}）`;
+  const size = linkedSize(response);
+  if (size === undefined) return "無法得知大小（主機沒有回報檔案大小）";
+  return sizeProblem(size, info.referenceImages.maxInlineBytes);
+}
+
+/** The whole image's size: a 206's Content-Range total, else a 200's Content-Length; undefined when the host does not say. */
+function linkedSize(response: Response): number | undefined {
+  const value =
+    response.status === 206
+      ? /\/(\d+)\s*$/.exec(response.headers.get("content-range") ?? "")?.[1]
+      : response.headers.get("content-length")?.trim();
+  return value !== undefined && /^\d+$/.test(value) ? Number(value) : undefined;
+}
+
+function sizeProblem(bytes: number, maxBytes: number): string | null {
+  return bytes > maxBytes
+    ? `大小 ${(bytes / 1_048_576).toFixed(1)} MB 超過上限 ${(maxBytes / 1_048_576).toFixed(0)} MB`
+    : null;
+}
+
+/** Up to `count` bytes from the start of the body; the rest is never read (a 200 may send it all). */
+async function firstBytes(
+  response: Response,
+  count: number,
+): Promise<Uint8Array> {
+  if (!response.body) return new Uint8Array();
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let received = 0;
+  try {
+    while (received < count) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      received += value.byteLength;
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
+  return Buffer.concat(chunks).subarray(0, count);
 }
 
 /** Image format from the first bytes, like the packages do (a declared type is not trusted). */
-function sniffMimeType(base64: string): string | undefined {
-  const bytes = Buffer.from(base64.slice(0, 24), "base64");
-  const startsWith = (...values: number[]): boolean =>
-    values.every((value, index) => bytes[index] === value);
-  if (startsWith(0x89, 0x50, 0x4e, 0x47)) return "image/png";
-  if (startsWith(0xff, 0xd8, 0xff)) return "image/jpeg";
-  if (startsWith(0x47, 0x49, 0x46, 0x38)) return "image/gif";
+function sniffMimeType(bytes: Uint8Array): string | undefined {
+  const startsWith = (offset: number, ...values: number[]): boolean =>
+    values.every((value, index) => bytes[offset + index] === value);
+  if (startsWith(0, 0x89, 0x50, 0x4e, 0x47)) return "image/png";
+  if (startsWith(0, 0xff, 0xd8, 0xff)) return "image/jpeg";
+  if (startsWith(0, 0x47, 0x49, 0x46, 0x38)) return "image/gif";
   if (
-    startsWith(0x52, 0x49, 0x46, 0x46) &&
-    bytes.subarray(8, 12).toString("ascii") === "WEBP"
+    startsWith(0, 0x52, 0x49, 0x46, 0x46) &&
+    startsWith(8, 0x57, 0x45, 0x42, 0x50)
   )
     return "image/webp";
   return undefined;
@@ -330,7 +465,8 @@ function inspectDataUrl(
   const padding = data.endsWith("==") ? 2 : data.endsWith("=") ? 1 : 0;
   const declared = (match[1] ?? "").toLowerCase();
   return {
-    mimeType: sniffMimeType(data) ?? declared,
+    mimeType:
+      sniffMimeType(Buffer.from(data.slice(0, 24), "base64")) ?? declared,
     bytes: Math.floor((data.length * 3) / 4) - padding,
   };
 }
@@ -344,9 +480,7 @@ function referenceProblem(
   const { acceptedMimeTypes, maxInlineBytes } = info.referenceImages;
   if (!(acceptedMimeTypes as readonly string[]).includes(facts.mimeType))
     return `格式 ${facts.mimeType} 不被接受（接受 ${acceptedMimeTypes.join("、")}）`;
-  if (facts.bytes > maxInlineBytes)
-    return `大小 ${(facts.bytes / 1_048_576).toFixed(1)} MB 超過上限 ${(maxInlineBytes / 1_048_576).toFixed(0)} MB`;
-  return null;
+  return sizeProblem(facts.bytes, maxInlineBytes);
 }
 
 function packageErrorDetails(
@@ -463,6 +597,7 @@ function createStaticImageClient(
       acceptedMimeTypes: main
         ? [...main.referenceImages.acceptedMimeTypes]
         : [],
+      maxReferenceBytes: main?.referenceImages.maxInlineBytes ?? 0,
       referenceLimit: {
         min:
           infos.length > 0
@@ -494,7 +629,7 @@ function createStaticImageClient(
   }
 
   async function prepareReferences(
-    images: string[],
+    references: readonly PartReference[],
     info: ImageModelInfo,
     base: ImageErrorDetails,
   ): Promise<string[]> {
@@ -509,7 +644,14 @@ function createStaticImageClient(
       maxInlineBytes: info.referenceImages.maxInlineBytes,
     };
     return Promise.all(
-      images.map(async (image, index) => {
+      references.map(async ({ kind, value: image }, index) => {
+        if (kind === "linked") {
+          const problem =
+            linkProblem(image, config.referenceHosts) ??
+            (await probeProblem(image, info, config.fetch ?? globalThis.fetch));
+          if (problem) throw fail(index, problem);
+          return image;
+        }
         const problem = referenceProblem(image, info);
         if (!problem) return image;
         if (!config.convertReference) throw fail(index, problem);
@@ -614,9 +756,9 @@ function createStaticImageClient(
       appModelId: option.id,
       provider: option.provider,
     };
-    const parts = partsToPrompt(request.parts);
+    const parts = collectParts(request.parts);
     const model =
-      parts.referenceImages.length === 0 && option.textOnlyModel
+      parts.references.length === 0 && option.textOnlyModel
         ? option.textOnlyModel
         : option.model;
     const info = catalogueInfo(option.provider, model);
@@ -644,7 +786,7 @@ function createStaticImageClient(
       target,
     );
     const { min, max } = info.referenceImages;
-    const count = parts.referenceImages.length;
+    const count = parts.references.length;
     if (count < min || (max !== null && count > max)) {
       const limit = max === null ? `至少 ${min} 張` : `${min}–${max} 張`;
       throw new AppImageError(
@@ -683,7 +825,7 @@ function createStaticImageClient(
       prompt,
       systemInstruction: separateRules ? rules : undefined,
       referenceImages: await prepareReferences(
-        parts.referenceImages,
+        parts.references,
         info,
         target,
       ),
@@ -713,6 +855,8 @@ function createStaticImageClient(
         ...common,
         temperature: prepared.temperature,
         systemInstruction: prepared.systemInstruction,
+        // A Linked reference was checked against referenceHosts: a redirect could lead anywhere.
+        followReferenceRedirects: false,
         ...(config.googleHeaders ? { headers: config.googleHeaders } : {}),
       } as GoogleImageRequest);
     }

@@ -22,6 +22,7 @@ function view(overrides: Partial<ImageModelView> = {}): ImageModelView {
     providerLabel: 'Google Gemini',
     providerModel: 'gemini-nano-banana-2.1',
     acceptedMimeTypes: ['image/png', 'image/jpeg', 'image/webp'],
+    maxReferenceBytes: 20 * 1024 * 1024,
     referenceLimit: { min: 0, max: 14 },
     temperature: { min: 0, max: 2 },
     resolutions: ['1K', '2K', '4K'],

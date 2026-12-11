@@ -35,9 +35,9 @@ Install the exact release asset on the server (build) side and pin the full URL:
 ```sh
 pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/kie-v0.10.0/hk01-pi-ai-extra-kie-0.10.0.tgz
 pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/toapis-v0.10.0/hk01-pi-ai-extra-toapis-0.10.0.tgz
-pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/google-v0.10.0/hk01-pi-ai-extra-google-0.10.0.tgz
+pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/google-v0.11.0/hk01-pi-ai-extra-google-0.11.0.tgz
 pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/openrouter-v0.3.0/hk01-pi-ai-extra-openrouter-0.3.0.tgz   # optional, chat only, needs pi-ai
-pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/image-kit-v0.5.0/hk01-pi-ai-extra-image-kit-0.5.0.tgz   # optional, needs all three
+pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/image-kit-v0.6.0/hk01-pi-ai-extra-image-kit-0.6.0.tgz   # optional, needs all three
 pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/chat-kit-v0.6.0/hk01-pi-ai-extra-chat-kit-0.6.0.tgz     # optional, needs pi-ai and the providers you register
 ```
 
@@ -96,7 +96,7 @@ Each entry also declares its model family: `familyId`, `familyName` and `operati
 
 Two catalogue fields appear only on models that accept them: `temperature` (the accepted `{ min, max }` range) and `systemInstruction` (`true`). Only the Google models list them; KIE and ToAPIs document neither, so their models omit both and reject them with `invalid_request`. Use the fields to enable or disable the matching UI controls.
 
-Reference images are data URLs or public `http(s)` URLs. KIE and ToAPIs upload data URLs through their own upload APIs; Google sends them inline (URLs are downloaded by your server first). Results are downloaded promptly and returned as validated `data:` URLs.
+Reference images are data URLs or public `http(s)` URLs. KIE and ToAPIs upload data URLs through their own upload APIs; Google sends them inline (URLs are downloaded by your server first, following redirects unless `followReferenceRedirects: false`). Results are downloaded promptly and returned as validated `data:` URLs.
 
 ### Options shared by all helpers
 
@@ -109,7 +109,7 @@ Reference images are data URLs or public `http(s)` URLs. KIE and ToAPIs upload d
 | `maxOutputBytes` | Largest accepted result image (default 50 MiB). |
 | `fetch` | Custom fetch for tests or instrumentation. |
 
-Provider settings: KIE `apiBaseUrl`, `uploadBaseUrl`, `poll`; ToAPIs `baseUrl` (for example `https://api.toapis.cn`), `resultBaseUrl` (where result images are downloaded from, followed by each result's path and query; for example `https://files.toapis.cn`), `poll`, `clientBusinessId`; Google `baseUrl`, `headers` (non-credential only, for example `{ "User-Agent": "aistudio-build" }`).
+Provider settings: KIE `apiBaseUrl`, `uploadBaseUrl`, `poll`; ToAPIs `baseUrl` (for example `https://api.toapis.cn`), `resultBaseUrl` (where result images are downloaded from, followed by each result's path and query; for example `https://files.toapis.cn`), `poll`, `clientBusinessId`; Google `baseUrl`, `headers` (non-credential only, for example `{ "User-Agent": "aistudio-build" }`), `followReferenceRedirects` (default `true`; `false` fails a request whose URL reference redirects, before Gemini is called).
 
 An option set to `undefined` counts as not set, so optional fields can be passed unconditionally. Any other unknown or misspelled key (for example `aspect_ratio`) is rejected with `invalid_request` instead of being ignored.
 
@@ -296,6 +296,12 @@ createToapisProvider({
 });
 ```
 
+### Upgrading to Google 0.11 and image-kit 0.6
+
+Google 0.11.0 is additive. `followReferenceRedirects: false` makes the download of a URL reference fail on a redirect, with code `http` and the 3xx status, instead of following it. The default (`true`) keeps the old behaviour, and result images are not affected.
+
+Image-kit 0.6.0 requires Google 0.11.0 and takes Linked references: https links to reference images, from the hosts the app allows in `referenceHosts` ([ADR 0012](docs/adr/0012-linked-reference-images.md)). See the [image kit README](packages/image-kit/README.md#upgrading-to-06).
+
 ### Upgrading to ToAPIs 0.10 and image-kit 0.4
 
 ToAPIs 0.10.0 is additive. `resultBaseUrl` downloads result images from another host: that base URL followed by each result's path and query, instead of the host ToAPIs returned. On a mainland China network, set `baseUrl: "https://api.toapis.cn"` and `resultBaseUrl: "https://files.toapis.cn"`. A failed download is not retried on the returned host. Uploads, task status and `getToapisTask()` are unchanged, and `GeneratedImage.sourceUrl` names the host the image came from.
@@ -409,7 +415,7 @@ Pass `cacheRetention` explicitly: when it is omitted, pi-ai falls back to the `P
 pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/chat-kit-v0.6.0/hk01-pi-ai-extra-chat-kit-0.6.0.tgz
 pnpm add @earendil-works/pi-ai@1.6.0   # peer
 # and the provider packages you register (each its own release asset, see Install above):
-pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/google-v0.10.0/hk01-pi-ai-extra-google-0.10.0.tgz
+pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/google-v0.11.0/hk01-pi-ai-extra-google-0.11.0.tgz
 pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/openrouter-v0.3.0/hk01-pi-ai-extra-openrouter-0.3.0.tgz
 pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/kie-v0.10.0/hk01-pi-ai-extra-kie-0.10.0.tgz
 pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/toapis-v0.10.0/hk01-pi-ai-extra-toapis-0.10.0.tgz
