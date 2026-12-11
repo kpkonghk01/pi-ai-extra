@@ -37,6 +37,12 @@ The app does **not** maintain a complete allowlist. It owns a default policy and
 
 The selector order is Google, ToAPIs, then KIE. Models within a provider keep provider catalogue declaration order.
 
+### Upgrading to 0.6
+
+- `ImageRequest` needs `aspectRatio` unless it sets `keepInputAspect: true`. Before, the type said `aspectRatio` was optional, but `prepare()` refused a request without one with HTTP 400 (`invalid_request`). Now such a request fails to type-check. A request read from a JSON body without narrowing still gets the 400.
+- With `keepInputAspect: true`, a model that cannot keep the input aspect by itself still needs `aspectRatio`. This happens when the request has no image or more than one, and on models that cannot keep it, such as ToAPIs GPT Image 2.6. For edits, pass the input image's own W:H as well.
+- `ImageRequest` is now a type alias for a union, so an `interface` cannot `extends` it. Use an intersection instead: `ImageRequest & { … }`.
+
 ### Upgrading to 0.5
 
 - `PreparedImageRequest.resolution` is now `OutputResolution | undefined` instead of `string | undefined`. Code that reads it needs no change. Code that builds one itself, such as a test double, needs the literal type: an object literal without a type annotation infers `string`, so annotate it or use `satisfies`.
