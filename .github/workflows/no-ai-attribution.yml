@@ -1,0 +1,53 @@
+name: No AI attribution
+
+# A workflow of its own, so that editing the description re-runs only this check: a skipped
+# job in a newer run of the code checks would replace their failed result on the same commit.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  no-ai-attribution:
+    runs-on: ubuntu-latest
+    steps:
+      # Pinned to a commit SHA (tags can move); the comment names the release.
+      - name: Check out pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # The pull request's own commits: those on its head that its base does not have.
+      - name: Reject AI attribution in the commits
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          commits="$(git rev-list "$BASE_SHA..$HEAD_SHA")"
+          if [ -z "$commits" ]; then
+            echo "::error::Found no commits between $BASE_SHA and $HEAD_SHA."
+            exit 1
+          fi
+          status=0
+          for sha in $commits; do
+            git log -1 --format=%B "$sha" | .github/scripts/reject-ai-attribution.sh || {
+              echo "::error::Commit $sha carries AI attribution, or the check failed (see above)."
+              status=1
+            }
+          done
+          exit "$status"
+
+      - name: Reject AI attribution in the description
+        shell: bash
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$PR_BODY" | .github/scripts/reject-ai-attribution.sh || {
+            echo "::error::The description carries AI attribution, or the check failed (see above)."
+            exit 1
+          }

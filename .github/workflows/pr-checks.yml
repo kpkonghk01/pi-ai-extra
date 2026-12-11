@@ -2,15 +2,12 @@ name: Pull request checks
 
 on:
   pull_request:
-    # `edited` re-checks the description only; the code jobs skip it.
-    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
 
 jobs:
   check-and-test:
-    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     steps:
       # Actions are pinned to commit SHAs (tags can move); the comment names the release.
@@ -22,12 +19,12 @@ jobs:
         with:
           node-version: 24.22.1
 
-      # No `version:` input: the action reads the exact pnpm version (12.6.0) from package.json `packageManager`.
+      # No `version:` input: the action reads the exact pnpm version from package.json `packageManager`.
       - name: Set up pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       # The playground's check reads the packages' built entries, and `pnpm check` builds them only
       # at its end (check:docs), so a clean checkout builds first. The kits' tests load them too.
@@ -39,34 +36,3 @@ jobs:
 
       - name: Test
         run: pnpm test
-
-  no-ai-attribution:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out pull request
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - name: Reject AI attribution in the commits
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          status=0
-          for sha in $(git rev-list "$BASE_SHA..$HEAD_SHA"); do
-            if ! git log -1 --format=%B "$sha" | .github/scripts/reject-ai-attribution.sh; then
-              echo "::error::Commit $sha carries AI attribution (lines above)."
-              status=1
-            fi
-          done
-          exit "$status"
-
-      - name: Reject AI attribution in the description
-        env:
-          PR_BODY: ${{ github.event.pull_request.body }}
-        run: |
-          if ! printf '%s\n' "$PR_BODY" | .github/scripts/reject-ai-attribution.sh; then
-            echo "::error::The pull request description carries AI attribution (lines above)."
-            exit 1
-          fi
