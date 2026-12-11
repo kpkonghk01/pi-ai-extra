@@ -6,6 +6,8 @@ export interface RecordedRequest {
   url: string;
   headers: Record<string, string>;
   body: string | FormData | undefined;
+  /** The request's `redirect` mode, when set: a responder can answer as fetch would (follow, or return the 3xx). */
+  redirect: RequestInit["redirect"] | undefined;
 }
 
 export type Responder = (request: RecordedRequest, signal: AbortSignal | undefined) => Response | Promise<Response>;
@@ -38,6 +40,7 @@ export function createFakeFetch(routes: readonly FakeRoute[]): FakeFetch {
       url,
       headers: normalizeHeaders(init?.headers),
       body: init?.body as string | FormData | undefined,
+      redirect: init?.redirect,
     };
     calls.push(request);
     const signal = init?.signal ?? undefined;

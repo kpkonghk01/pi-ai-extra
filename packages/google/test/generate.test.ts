@@ -140,6 +140,34 @@ describe("generateGoogleImage", () => {
     assert.deepEqual(parts?.[1], { inlineData: { mimeType: "image/png", data: PNG_B64 } });
   });
 
+  it("refuses a redirected URL reference when followReferenceRedirects is false, and follows it by default", async () => {
+    const routes = () =>
+      createFakeFetch([
+        {
+          method: "GET",
+          url: "https://cdn.example.com/logo.png",
+          // As fetch does: follow by default, or return the 3xx itself when asked not to.
+          respond: (call) =>
+            call.redirect === "manual"
+              ? new Response(null, { status: 302, headers: { location: "https://internal.example/logo.png" } })
+              : bytesResponse(PNG_BYTES, "image/png"),
+        },
+        { method: "POST", url: PRO_URL, respond: imageResponse },
+      ]);
+    const request = { apiKey: "k", model: "gemini-3-pro-image", prompt: "p", referenceImages: ["https://cdn.example.com/logo.png"] } as const;
+
+    const refused = routes();
+    await assert.rejects(
+      generateGoogleImage({ ...request, followReferenceRedirects: false, fetch: refused.fetch }),
+      (error: unknown) => isCode("http")(error) && isPiAiExtraError(error) && error.status === 302 && /redirects are not followed/.test(error.message),
+    );
+    assert.equal(refused.calls.length, 1);
+
+    const followed = routes();
+    await generateGoogleImage({ ...request, fetch: followed.fetch });
+    assert.equal(followed.callsTo(PRO_URL).length, 1);
+  });
+
   it("reports safety blocks and empty results distinctly", async () => {
     const prompt = createFakeFetch([{ method: "POST", url: PRO_URL, respond: () => jsonResponse({ promptFeedback: { blockReason: "PROHIBITED_CONTENT" } }) }]);
     await assert.rejects(generateGoogleImage({ apiKey: "k", model: "gemini-3-pro-image", prompt: "p", fetch: prompt.fetch }), isCode("content_blocked"));
