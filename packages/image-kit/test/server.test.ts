@@ -699,10 +699,9 @@ describe("prepare: Linked references", () => {
 });
 
 describe("ImageRequest", () => {
-  const parts = [{ text: "a car" }];
-
-  it("needs an aspect ratio in its type, unless it keeps the input aspect", () => {
-    const requests: ImageRequest[] = [
+  /** Type-level checks: this function is compiled, never called. */
+  function requests(parts: ImagePart[]): ImageRequest[] {
+    return [
       { appModelId: "kie:gpt-image-2", parts, aspectRatio: "16:9" },
       { appModelId: "kie:gpt-image-2", parts, keepInputAspect: true },
       { appModelId: "kie:gpt-image-2", parts, aspectRatio: "16:9", keepInputAspect: true },
@@ -712,7 +711,10 @@ describe("ImageRequest", () => {
       // @ts-expect-error keepInputAspect: false does not stand in for a ratio
       { appModelId: "kie:gpt-image-2", parts, keepInputAspect: false },
     ];
-    assert.equal(requests.length, 6);
+  }
+
+  it("needs an aspect ratio in its type, unless it keeps the input aspect (checked by tsc)", () => {
+    assert.equal(typeof requests, "function");
   });
 
   it("still refuses a request without a ratio that came in untyped, such as a JSON body", async () => {
