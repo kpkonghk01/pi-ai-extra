@@ -1,0 +1,40 @@
+{
+  // Type-checks the TypeScript blocks of README.md and packages/*/README.md, which extract.mjs
+  // writes to .out/ (one module each), as a strict consumer compiles them: against the packages'
+  // published declarations (dist/*.d.mts, so build first). globals.d.ts declares the values the
+  // snippets use without defining them, such as a key or a request.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    // No DOM: its globals (`history`, `prompt`, `name`) would shadow the snippets' own values.
+    // Node's types give the web APIs server code uses (fetch, AbortController, crypto).
+    "lib": ["ES2024"],
+    "types": ["node"],
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "paths": {
+      "@hk01/pi-ai-extra-kie": ["../../packages/kie/dist/index.d.mts"],
+      "@hk01/pi-ai-extra-kie/pi-ai": ["../../packages/kie/dist/pi-ai.d.mts"],
+      "@hk01/pi-ai-extra-toapis": ["../../packages/toapis/dist/index.d.mts"],
+      "@hk01/pi-ai-extra-toapis/pi-ai": ["../../packages/toapis/dist/pi-ai.d.mts"],
+      "@hk01/pi-ai-extra-google": ["../../packages/google/dist/index.d.mts"],
+      "@hk01/pi-ai-extra-google/pi-ai": ["../../packages/google/dist/pi-ai.d.mts"],
+      "@hk01/pi-ai-extra-openrouter/pi-ai": ["../../packages/openrouter/dist/pi-ai.d.mts"],
+      "@hk01/pi-ai-extra-chat-kit": ["../../packages/chat-kit/dist/index.d.mts"],
+      "@hk01/pi-ai-extra-image-kit": ["../../packages/image-kit/dist/index.d.mts"],
+      "@hk01/pi-ai-extra-image-kit/server": ["../../packages/image-kit/dist/server.d.mts"],
+      "@hk01/pi-ai-extra-image-kit/browser": ["../../packages/image-kit/dist/browser.d.mts"],
+      "@hk01/pi-ai-extra-image-kit/react": ["../../packages/image-kit/dist/react.d.mts"],
+      // Not root dependencies: the packages that peer on them install them.
+      "@earendil-works/pi-ai": ["../../packages/chat-kit/node_modules/@earendil-works/pi-ai"],
+      "react": ["../../packages/image-kit/node_modules/@types/react"],
+      "react/jsx-runtime": ["../../packages/image-kit/node_modules/@types/react/jsx-runtime"]
+    }
+  },
+  "include": [".out/**/*.ts", ".out/**/*.tsx", "globals.d.ts"]
+}
