@@ -279,6 +279,8 @@ The custom-tools variant of 3.1 Pro Preview has 3.1 Pro Preview's rates, as pi-a
 Only models with a published rate are in the KIE and ToAPIs default lists. ToAPIs also documents `gpt-5.3-codex` and `gpt-5.3-codex-spark` as chat models, but they have no published price and are not in its public model catalogue, so `TOAPIS_CHAT_MODELS` leaves them out. To use one anyway, pass it in the factory's `models` option. Without a `rate` it has no rate: the chat kit reports no cost for it, and pi-ai's `usage.cost` for it is zero but is not a cost:
 
 ```ts
+import { createToapisProvider, TOAPIS_CHAT_MODELS } from "@hk01/pi-ai-extra-toapis/pi-ai";
+
 createToapisProvider({ apiKey: toapisKey, models: [...TOAPIS_CHAT_MODELS, { id: "gpt-5.3-codex", protocol: "openai-responses" }] });
 ```
 
@@ -659,6 +661,8 @@ Both releases are additive, and a `google-vertex` turn needs both: chat-kit 0.3 
 3. **Generate / edit.** Read the secret on the server and call the helper. Text-to-image and editing differ only by `model` and `referenceImages`:
 
    ```ts
+   import { generateKieImage } from "@hk01/pi-ai-extra-kie";
+
    const result = await generateKieImage({
      apiKey: process.env.KIE_API_KEY!,
      model: referenceImages.length > 0 ? "gpt-image-2-image-to-image" : "gpt-image-2-text-to-image",

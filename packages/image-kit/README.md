@@ -123,18 +123,20 @@ const { models, loading, failed, reload } = useImageModels('collage');
 const needs = { referenceCount: 3, resolution: '2K' as const };
 const defaultModelId = 'google:gemini-nano-banana-2.1';
 
-<ImageModelSelector
-  models={models}
-  loading={loading}
-  failed={failed}
-  onReload={reload}
-  value={modelId}
-  onChange={setModelId}
-  defaultModelId={defaultModelId}
-  needs={needs}
-  className="…"
-/>
-<ImageModelIssue model={findImageModel(models, modelId)} needs={needs} />
+<>
+  <ImageModelSelector
+    models={models}
+    loading={loading}
+    failed={failed}
+    onReload={reload}
+    value={modelId}
+    onChange={setModelId}
+    defaultModelId={defaultModelId}
+    needs={needs}
+    className="…"
+  />
+  <ImageModelIssue model={findImageModel(models, modelId)} needs={needs} />
+</>
 
 try {
   const { imageUrl } = await postImageRequest('/api/generate', body, abortController.signal);
