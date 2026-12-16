@@ -431,6 +431,31 @@ describe("prepare: resolution, aspect ratio and reference format", () => {
   });
 });
 
+describe("ImageRequest", () => {
+  /** Type-level checks: this function is compiled, never called. */
+  function requests(parts: ImagePart[]): ImageRequest[] {
+    return [
+      { appModelId: "kie:gpt-image-2", parts, aspectRatio: "16:9" },
+      { appModelId: "kie:gpt-image-2", parts, keepInputAspect: true },
+      { appModelId: "kie:gpt-image-2", parts, aspectRatio: "16:9", keepInputAspect: true },
+      { appModelId: "kie:gpt-image-2", parts, aspectRatio: "16:9", keepInputAspect: false },
+      // @ts-expect-error neither a ratio nor keepInputAspect: prepare() refuses it with HTTP 400
+      { appModelId: "kie:gpt-image-2", parts },
+      // @ts-expect-error keepInputAspect: false does not stand in for a ratio
+      { appModelId: "kie:gpt-image-2", parts, keepInputAspect: false },
+    ];
+  }
+
+  it("needs an aspect ratio in its type, unless it keeps the input aspect (checked by tsc)", () => {
+    assert.equal(typeof requests, "function");
+  });
+
+  it("still refuses a request without a ratio that came in untyped, such as a JSON body", async () => {
+    const body: unknown = JSON.parse('{"appModelId":"kie:gpt-image-2","parts":[{"text":"a car"}]}');
+    await rejectsWith(client().prepare(body as ImageRequest), "invalid_request", 400);
+  });
+});
+
 describe("partsToPrompt", () => {
   it("numbers images in order and keeps the text labels", () => {
     const { prompt, referenceImages } = partsToPrompt([
