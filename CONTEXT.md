@@ -32,7 +32,23 @@ _Avoid_: Agent Platform as a setting of the Google AI Studio provider
 
 ## Reference image
 
-An image supplied to an image operation to preserve, transform, or use as a composition/style reference. Each model operation defines its own reference-image limit and accepted input form.
+An image supplied to an image operation to preserve, transform, or use as a composition/style reference. Each model operation defines its own reference-image limit and accepted input form. A reference image is either an Inline reference or a Linked reference.
+
+## Inline reference
+
+A Reference image whose bytes travel in the request itself.
+
+_Avoid_: base64 reference, data URL reference
+
+## Linked reference
+
+A Reference image given as an https link instead of its bytes. Where the provider takes links, the link goes to the provider as is; where it does not, the provider package fetches the image and sends it as an Inline reference.
+
+_Avoid_: URL reference (a data URL is a URL too), remote image
+
+## Reference host allow-list
+
+The hosts a consumer application lets Linked references come from. It is empty unless the application names hosts, so no Linked reference is accepted by default. An application may instead accept any host, but only by saying so explicitly; a link must still be https to a named host, never an IP address.
 
 ## Image kit
 

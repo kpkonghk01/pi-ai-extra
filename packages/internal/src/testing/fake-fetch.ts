@@ -6,6 +6,8 @@ export interface RecordedRequest {
   url: string;
   headers: Record<string, string>;
   body: string | FormData | undefined;
+  /** The request's `redirect` mode, when set: a responder can answer as fetch would (follow, or return the 3xx). */
+  redirect: RequestInit["redirect"] | undefined;
 }
 
 export type Responder = (request: RecordedRequest, signal: AbortSignal | undefined) => Response | Promise<Response>;
@@ -38,6 +40,7 @@ export function createFakeFetch(routes: readonly FakeRoute[]): FakeFetch {
       url,
       headers: normalizeHeaders(init?.headers),
       body: init?.body as string | FormData | undefined,
+      redirect: init?.redirect,
     };
     calls.push(request);
     const signal = init?.signal ?? undefined;
@@ -69,6 +72,17 @@ export function bytesResponse(bytes: Uint8Array, contentType: string, status: nu
 
 export function textResponse(text: string, status: number, contentType: string = "text/plain"): Response {
   return new Response(text, { status, headers: { "content-type": contentType } });
+}
+
+/**
+ * A URL that redirects, answered as fetch does: the target's response (`followed`) by default,
+ * or the 302 itself when the request asks not to follow (`redirect: "manual"`).
+ */
+export function redirectingResponder(followed: Responder): Responder {
+  return (request, signal) =>
+    request.redirect === "manual"
+      ? new Response(null, { status: 302, headers: { location: "https://internal.example/elsewhere.png" } })
+      : followed(request, signal);
 }
 
 /** A request that never answers until its signal aborts (for timeout and cancellation tests). */

@@ -1,6 +1,6 @@
 import { contextError, emitProgress, type OperationContext } from "./context.ts";
 import { isPiAiExtraError } from "./errors.ts";
-import { httpStatusError, openRequest, type HttpRequest } from "./http.ts";
+import { describeUrl, httpStatusError, openRequest, type HttpRequest } from "./http.ts";
 import { withRetry, type RetryPolicy } from "./retry.ts";
 import { formatBytes, sniffImageMimeType, type ImageBytes } from "./image-data.ts";
 
@@ -9,6 +9,8 @@ export interface DownloadOptions {
   maxBytes: number;
   retry: RetryPolicy;
   taskId?: string | undefined;
+  /** False: a redirect fails the download (not retried) instead of being followed. Default true. */
+  followRedirects?: boolean | undefined;
 }
 
 export interface DownloadedImage extends ImageBytes {
@@ -31,12 +33,29 @@ export async function downloadResultImages(
 
 /** Downloads one image with a size cap. Retries only this same URL on transient failures. */
 export async function downloadImage(ctx: OperationContext, url: string, options: DownloadOptions): Promise<DownloadedImage> {
-  const request: HttpRequest = { url, method: "GET", operation: "download", taskId: options.taskId, timeoutMs: options.timeoutMs };
+  const request: HttpRequest = {
+    url,
+    method: "GET",
+    operation: "download",
+    taskId: options.taskId,
+    timeoutMs: options.timeoutMs,
+    followRedirects: options.followRedirects,
+  };
   return withRetry(ctx, options.retry, "download", options.taskId, () => downloadOnce(ctx, request, options.maxBytes));
 }
 
 async function downloadOnce(ctx: OperationContext, request: HttpRequest, maxBytes: number): Promise<DownloadedImage> {
   const { response, toError } = await openRequest(ctx, request);
+  // A fetch that hides the 3xx (as browsers do) answers "opaqueredirect" with status 0.
+  if (request.followRedirects === false && (response.type === "opaqueredirect" || (response.status >= 300 && response.status < 400))) {
+    await response.body?.cancel().catch(() => undefined);
+    throw contextError(ctx, `Download of ${describeUrl(request.url)} was redirected (HTTP ${response.status}); redirects are not followed.`, {
+      code: "http",
+      operation: "download",
+      taskId: request.taskId,
+      status: response.status,
+    });
+  }
   if (!response.ok) {
     let text = "";
     try {

@@ -9,6 +9,7 @@ import {
   JPEG_BYTES,
   jsonResponse,
   PNG_BYTES,
+  redirectingResponder,
   type RecordedRequest,
 } from "@hk01/pi-ai-extra-internal/testing";
 import { generateGoogleImage, GOOGLE_IMAGE_MODELS, isPiAiExtraError, type GoogleImageRequest } from "../src/index.ts";
@@ -138,6 +139,30 @@ describe("generateGoogleImage", () => {
     await generateGoogleImage({ apiKey: "k", model: "gemini-3-pro-image", prompt: "p", referenceImages: ["https://cdn.example.com/logo.png"], fetch: fake.fetch });
     const parts = (bodyOf(fake.callsTo(PRO_URL)[0]).contents as Array<{ parts: unknown[] }>)[0]?.parts;
     assert.deepEqual(parts?.[1], { inlineData: { mimeType: "image/png", data: PNG_B64 } });
+  });
+
+  it("refuses a reference link that redirects when followReferenceRedirects is false, and follows it by default", async () => {
+    const routes = () =>
+      createFakeFetch([
+        {
+          method: "GET",
+          url: "https://cdn.example.com/logo.png",
+          respond: redirectingResponder(() => bytesResponse(PNG_BYTES, "image/png")),
+        },
+        { method: "POST", url: PRO_URL, respond: imageResponse },
+      ]);
+    const request = { apiKey: "k", model: "gemini-3-pro-image", prompt: "p", referenceImages: ["https://cdn.example.com/logo.png"] } as const;
+
+    const refused = routes();
+    await assert.rejects(
+      generateGoogleImage({ ...request, followReferenceRedirects: false, fetch: refused.fetch }),
+      (error: unknown) => isCode("http")(error) && isPiAiExtraError(error) && error.status === 302 && /redirects are not followed/.test(error.message),
+    );
+    assert.equal(refused.calls.length, 1);
+
+    const followed = routes();
+    await generateGoogleImage({ ...request, fetch: followed.fetch });
+    assert.equal(followed.callsTo(PRO_URL).length, 1);
   });
 
   it("reports safety blocks and empty results distinctly", async () => {

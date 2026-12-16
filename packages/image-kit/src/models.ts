@@ -50,6 +50,8 @@ export interface ImageModelView {
   providerModel: string;
   /** Reference image types the model accepts. */
   acceptedMimeTypes: string[];
+  /** Largest reference image the model takes, in bytes: an Inline reference's bytes or a Linked reference's file. */
+  maxReferenceBytes: number;
   /** Reference images the model accepts; max null = no documented limit. */
   referenceLimit: { min: number; max: number | null };
   /** Accepted temperature range, or null when the model does not accept temperature. */

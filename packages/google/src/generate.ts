@@ -43,6 +43,13 @@ export interface GoogleImageSettings {
    * in Google AI Studio apps). The API key is always sent from `apiKey`.
    */
   headers?: Record<string, string> | undefined;
+  /**
+   * Follow redirects when downloading an http(s) reference image. Default `true`. With `false`, a
+   * reference link that redirects fails the request (`http`, the 3xx status) before Gemini is
+   * called, so a caller that checked the link's host knows the image comes from that host.
+   * Result images are not affected.
+   */
+  followReferenceRedirects?: boolean | undefined;
 }
 
 interface GoogleRequestBase extends ImageHelperOptions, GoogleImageSettings {
@@ -84,6 +91,7 @@ const settingsSchema = z.strictObject({
       message: "headers must not carry credentials; pass the key as apiKey",
     })
     .optional(),
+  followReferenceRedirects: z.boolean().optional(),
   timeoutMs: z.number().int().positive().optional(),
   maxOutputBytes: z.number().int().positive().optional(),
 });
@@ -105,10 +113,11 @@ export async function generateGoogleImage(request: GoogleImageRequest): Promise<
   assertApiKey(ctx, request.apiKey);
 
   const { settings, payload } = splitHelperOptions(request);
-  const { baseUrl, headers, ...modelPayload } = payload;
+  const { baseUrl, headers, followReferenceRedirects, ...modelPayload } = payload;
   const options = parseRequest(ctx, settingsSchema, {
     baseUrl,
     headers,
+    followReferenceRedirects,
     timeoutMs: settings.timeoutMs,
     maxOutputBytes: settings.maxOutputBytes,
   });
@@ -118,7 +127,7 @@ export async function generateGoogleImage(request: GoogleImageRequest): Promise<
   emitProgress(ctx, { type: "validated", referenceImageCount: references.length });
 
   const maxOutputBytes = options.maxOutputBytes ?? DEFAULT_MAX_OUTPUT_BYTES;
-  const images = await inlineReferences(ctx, references, definition.info.referenceImages);
+  const images = await inlineReferences(ctx, references, definition.info.referenceImages, options.followReferenceRedirects ?? true);
 
   throwIfAborted(ctx, "generate");
   emitProgress(ctx, { type: "request_sent" });
@@ -146,6 +155,7 @@ async function inlineReferences(
   ctx: OperationContext,
   references: readonly ResolvedReference[],
   spec: ReferenceImageSpec,
+  followRedirects: boolean,
 ): Promise<InlineImagePart[]> {
   const parts: InlineImagePart[] = [];
   for (const reference of references) {
@@ -158,6 +168,7 @@ async function inlineReferences(
       timeoutMs: REFERENCE_DOWNLOAD_TIMEOUT_MS,
       maxBytes: spec.maxInlineBytes,
       retry: DOWNLOAD_RETRY,
+      followRedirects,
     });
     if (!spec.acceptedMimeTypes.includes(image.mimeType)) {
       throw contextError(ctx, `referenceImages[${reference.index}] is ${image.mimeType}; accepted types: ${spec.acceptedMimeTypes.join(", ")}.`, {
