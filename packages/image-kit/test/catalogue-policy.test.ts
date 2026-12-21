@@ -18,6 +18,7 @@ describe('catalogue policy', () => {
         'google:gemini-nano-banana-2.1',
         'google:gemini-3-pro-image',
         'toapis:gemini-nano-banana-2.1',
+        'toapis:gemini-nano-banana-3',
         'toapis:gpt-image-2',
         'toapis:gpt-image-2.5-flare',
         'toapis:gpt-image-2.5-sunburst',
@@ -28,6 +29,7 @@ describe('catalogue policy', () => {
         'kie:grok-imagine-image-2-0',
         'kie:gpt-image-2',
         'kie:nano-banana-2-1',
+        'kie:nano-banana-3',
         'kie:seedream-5-5',
       ],
     );

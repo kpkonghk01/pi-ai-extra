@@ -18,8 +18,8 @@ Install matching pinned release assets. A provider release adds its catalogue mo
 ```json
 "@hk01/pi-ai-extra-google": "https://github.com/kpkonghk01/pi-ai-extra/releases/download/google-v0.11.0/hk01-pi-ai-extra-google-0.11.0.tgz",
 "@hk01/pi-ai-extra-image-kit": "https://github.com/kpkonghk01/pi-ai-extra/releases/download/image-kit-v0.6.0/hk01-pi-ai-extra-image-kit-0.6.0.tgz",
-"@hk01/pi-ai-extra-kie": "https://github.com/kpkonghk01/pi-ai-extra/releases/download/kie-v0.10.0/hk01-pi-ai-extra-kie-0.10.0.tgz",
-"@hk01/pi-ai-extra-toapis": "https://github.com/kpkonghk01/pi-ai-extra/releases/download/toapis-v0.10.0/hk01-pi-ai-extra-toapis-0.10.0.tgz"
+"@hk01/pi-ai-extra-kie": "https://github.com/kpkonghk01/pi-ai-extra/releases/download/kie-v0.11.0/hk01-pi-ai-extra-kie-0.11.0.tgz",
+"@hk01/pi-ai-extra-toapis": "https://github.com/kpkonghk01/pi-ai-extra/releases/download/toapis-v0.11.0/hk01-pi-ai-extra-toapis-0.11.0.tgz"
 ```
 
 ## Catalogue policy
@@ -44,7 +44,7 @@ The selector order is Google, ToAPIs, then KIE. Models within a provider keep pr
 - [Linked references](#linked-references) are new and off by default: nothing changes until the app sets `referenceHosts`.
 - Breaking type change: `ImageRequest` needs `aspectRatio` unless it sets `keepInputAspect: true`. Before, the type said `aspectRatio` was optional, but `prepare()` refused a request without one with HTTP 400 (`invalid_request`). Now such a request fails to type-check.
 - The type checks that a ratio is there, not that `prepare()` can read it. These still get the 400: a request read from a JSON body without narrowing; a ratio such as `""`, `"auto"` or `String(undefined)`; and, under `strict: false` (as in AI Studio apps), an `aspectRatio` that may be `undefined`.
-- With `keepInputAspect: true`, a model that cannot keep the reference image's aspect still needs `aspectRatio`. This happens when the request has no reference image or more than one, and on a model that neither omits the ratio (Google) nor takes `"auto"` (KIE, ToAPIs Seedream 5.5): today, every other ToAPIs model. For edits, pass the reference image's own W:H as well.
+- With `keepInputAspect: true`, a model that cannot keep the reference image's aspect still needs `aspectRatio`. This happens when the request has no reference image or more than one, and on a model that neither omits the ratio (Google) nor takes `"auto"` (KIE, and ToAPIs Seedream 5.5 and Gemini Nano Banana 3): today, the other ToAPIs models. For edits, pass the reference image's own W:H as well.
 - Without a ratio, `keepInputAspect` must be the literal `true`. A `boolean` variable, such as a checkbox's value, does not type-check: pass `aspectRatio` as well, which a model that cannot keep the aspect needs anyway.
 - `ImageRequest` is now a type alias for a union, so an `interface` cannot `extends` it. Use an intersection instead: `ImageRequest & { … }`. `Omit` and `Pick` do not distribute over the union, so `Omit<ImageRequest, "appModelId">` makes `aspectRatio` optional again. Omit from each member instead: `type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never`.
 

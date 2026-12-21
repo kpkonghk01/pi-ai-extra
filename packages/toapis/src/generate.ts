@@ -22,6 +22,10 @@ import {
   TOAPIS_IMAGE_MODEL_IDS,
   toapisModelDefinition,
   type ToapisGeminiAspectRatio,
+  type ToapisGeminiNanoBanana3AspectRatio,
+  type ToapisGeminiNanoBanana3Background,
+  type ToapisGeminiNanoBanana3OutputFormat,
+  type ToapisGeminiNanoBanana3Resolution,
   type ToapisGptImage25AspectRatio,
   type ToapisGptImage26AspectRatio,
   type ToapisGptImage2AspectRatio,
@@ -71,6 +75,20 @@ export interface ToapisGeminiNanoBanana21Request extends ToapisRequestBase {
   resolution?: ToapisResolution | undefined;
 }
 
+export interface ToapisGeminiNanoBanana3Request extends ToapisRequestBase {
+  model: "gemini-nano-banana-3";
+  /** Default 1:1. */
+  aspectRatio?: ToapisGeminiNanoBanana3AspectRatio | undefined;
+  /**
+   * 8K is ToAPIs'; the image kit's resolutions stop at 4K. At 8K ask for outputFormat jpeg: an 8K JPEG
+   * was 38 MB on 2026-12-21, and a PNG (the default) can pass the 50 MB maxOutputBytes default.
+   */
+  resolution?: ToapisGeminiNanoBanana3Resolution | undefined;
+  /** transparent requires outputFormat png. */
+  background?: ToapisGeminiNanoBanana3Background | undefined;
+  outputFormat?: ToapisGeminiNanoBanana3OutputFormat | undefined;
+}
+
 export interface ToapisGptImage2Request extends ToapisRequestBase {
   model: "gpt-image-2";
   aspectRatio?: ToapisGptImage2AspectRatio | undefined;
@@ -115,6 +133,7 @@ export interface ToapisSeedream55Request extends ToapisRequestBase {
 
 export type ToapisImageRequest =
   | ToapisGeminiNanoBanana21Request
+  | ToapisGeminiNanoBanana3Request
   | ToapisGptImage2Request
   | ToapisGptImage25Request
   | ToapisGptImage26Request

@@ -722,7 +722,9 @@ function createStaticImageClient(
     label: string,
     base: ImageErrorDetails,
   ): OutputResolution | undefined {
-    if (requested === undefined) return undefined;
+    // Only the kit's own resolutions are sent: a model may list more (Nano Banana 3's 8K), and a
+    // JSON body reaches prepare() without narrowing.
+    if (requested === undefined || !OUTPUT_RESOLUTIONS.includes(requested)) return undefined;
     if (info.resolution?.values.includes(requested)) return requested;
     if (STRICT_RESOLUTIONS.includes(requested)) {
       throw new AppImageError(

@@ -42,8 +42,8 @@
 - [Market](https://docs.kie.ai/cn/market/quickstart.md): 
 - Image    Models > 4o Image API [4o 图片生成回调](https://docs.kie.ai/cn/4o-image-api/generate-4-o-image-callbacks.md): 
 - Image    Models > Flux Kontext API [图像生成或编辑回调](https://docs.kie.ai/cn/flux-kontext-api/generate-or-edit-image-callbacks.md): 
-- Video Models > Runway API [AI 视频生成回调](https://docs.kie.ai/cn/runway-api/generate-ai-video-callbacks.md): 
 - Video Models > Runway API [AI 视频扩展回调](https://docs.kie.ai/cn/runway-api/extend-ai-video-callbacks.md): 
+- Video Models > Runway API [AI 视频生成回调](https://docs.kie.ai/cn/runway-api/generate-ai-video-callbacks.md): 
 - Video Models > Runway API > Aleph [Aleph 视频生成回调](https://docs.kie.ai/cn/runway-api/generate-aleph-video-callbacks.md): 
 - Video Models > Veo3.1 API [Veo3.1 视频生成回调](https://docs.kie.ai/cn/veo3-api/generate-veo-3-video-callbacks.md): 
 - Video Models > Veo3.1 API [获取 4K 视频回调](https://docs.kie.ai/cn/veo3-api/get-veo-3-4k-video-callbacks.md): 
@@ -102,6 +102,10 @@
 - Image    Models > Google [Google - Nano Banana Pro](https://docs.kie.ai/market/google/pro-image-to-image.md): Image generation using Google's Pro Image to Image model
 - Image    Models > Google [Google - Nano Banana 2](https://docs.kie.ai/market/google/nanobanana2.md): Image generation by Nano Banana 2
 - Image    Models > Google [Google - Nano Banana 2.1](https://docs.kie.ai/market/google/nanobanana-2-1.md): Image generation by Nano Banana 2.1
+- Image    Models > Google [Google - Nano Banana 3](https://docs.kie.ai/market/google/nano-banana-3.md): Generate and edit images with Nano Banana 3, Google's image generation and editing model. Send only a `prompt` for text-to-image, or add reference images in `image_input` for image-to-image. The model uses the parameter `"model": "nano-banana-3"`.
+- Image    Models > Google [Google - Nano Banana 3 Layer Decomposition](https://docs.kie.ai/market/google/nano-banana-3-layer-decomposition.md): Split one image into layers with Google's Nano Banana 3: a background image with the elements removed, plus one transparent PNG for each visual element, each at the same position as in the original. Use the layers to swap the background or edit one element without touching the rest. The model uses the parameter `"model": "nano-banana-3-layer-decomposition"`.
+- Image    Models > Google [Google - Nano Banana 3 Upscale](https://docs.kie.ai/market/google/nano-banana-3-upscale.md): Upscale an image to 2K, 4K, or 8K with Google's Nano Banana 3 while keeping the original composition and aspect ratio. Send one image; no prompt is needed. The model uses the parameter `"model": "nano-banana-3-upscale"`.
+- Image    Models > Google [Google - Nano Banana 3 Segment](https://docs.kie.ai/market/google/nano-banana-3-segment.md): Cut out objects from an image with Google's Nano Banana 3. Each object is returned as its own transparent PNG. Describe the objects in `objects`, mark the target on a copy of the image with `marked_image_url`, or use both. The model uses the parameter `"model": "nano-banana-3-segment"`.
 - Image    Models > Google [Google - Nano Banana 2 Lite](https://docs.kie.ai/market/google/nano-banana-2-lite.md): ## Create Task
 - Image    Models > Flux-2 [Flux-2 - Pro Text to Image](https://docs.kie.ai/market/flux2/pro-text-to-image.md): High-quality photorealistic image generation powered by Flux-2's advanced AI model
 - Image    Models > Flux-2 [Flux-2 - Pro Image to Image](https://docs.kie.ai/market/flux2/pro-image-to-image.md): Image generation by flux-2/pro-image-to-image
@@ -130,6 +134,8 @@
 - Image    Models > Topaz [Topaz - Image Upscale](https://docs.kie.ai/market/topaz/image-upscale.md): Enhance image resolution and quality using advanced AI upscaling powered by Topaz
 - Image    Models > Recraft [Recraft - Remove Background](https://docs.kie.ai/market/recraft/remove-background.md): remove background by recraft/remove-background
 - Image    Models > Recraft [Recraft - Crisp Upscale](https://docs.kie.ai/market/recraft/crisp-upscale.md): Enhance image resolution and quality using advanced AI upscaling powered by Recraft
+- Image    Models > Ideogram [Ideogram 4.6 Dev Text to Image](https://docs.kie.ai/market/ideogram/v4-6-dev-text-to-image.md): Generate an image from a text prompt with Ideogram 4.6 Dev. The model uses the parameter `model=ideogram/v4-6-dev-text-to-image`.
+- Image    Models > Ideogram [Ideogram 4.6 Dev Edit](https://docs.kie.ai/market/ideogram/v4-6-dev-edit.md): Edit an image with a text instruction using Ideogram 4.6 Dev, optionally adding up to 4 reference images to combine into the result. The model uses the parameter `model=ideogram/v4-6-dev-edit`.
 - Image    Models > Ideogram [Ideogram - Character Edit](https://docs.kie.ai/market/ideogram/character-edit.md): Image generation by ideogram/character-edit
 - Image    Models > Ideogram [Ideogram - Character Remix](https://docs.kie.ai/market/ideogram/character-remix.md): Image generation by ideogram/character-remix
 - Image    Models > Ideogram [Ideogram - Character](https://docs.kie.ai/market/ideogram/character.md): Image generation by ideogram/character
@@ -181,6 +187,8 @@
 - Video Models > Kling [Kling - V3 Turbo Image to Video](https://docs.kie.ai/market/kling/v3-turbo-image-to-video.md): ## Overview
 - Video Models > Kling [Kling 4.0 Reference To Video](https://docs.kie.ai/market/kling/v4-reference-to-video.md): Generate videos with Kling 4.0 from reference images, reference videos, elements, and voices. Reference your materials in the prompt using `@image_1`, `@video_1`, or custom `@name` tags.
 - Video Models > Kling [Kling 4.0 Keyframe To Video](https://docs.kie.ai/market/kling/v4-keyframe-to-video.md): Generate a video from first, middle, and last keyframe images with Kling 4.0. Mention frames in the prompt using `@first_frame`, `@keyframe_1`, and `@last_frame`.
+- Video Models > Kling [Kling 4.5 Preview Text To Video](https://docs.kie.ai/market/kling/v4-5-preview-text-to-video.md): Generate a video from a text prompt with Kling 4.5 Preview: 3 to 45 seconds per video, in 480p or 1080p, six fixed aspect ratios plus `auto`. Audio is generated together with the video; there is no switch to turn it off. Try Kling 4.5 Preview in the online playground and see pricing on the [Kling 4.5 API page](https://kie.ai/kling-4-5).
+- Video Models > Kling [Kling 4.5 Preview Image To Video](https://docs.kie.ai/market/kling/v4-5-preview-image-to-video.md): Generate a video from a start frame, optionally with an end frame, with Kling 4.5 Preview: 3 to 45 seconds per video, in 480p or 1080p. The start frame is required; an end frame alone is not supported. Audio is generated together with the video; there is no switch to turn it off. Try Kling 4.5 Preview in the online playground and see pricing on the [Kling 4.5 API page](https://kie.ai/kling-4-5).
 - Video Models > Kling [Kling 3.0 Omni Reference To Video](https://docs.kie.ai/market/kling/v3-omni-reference-to-video.md): ## Query Task Status
 - Video Models > Kling [Kling 3.0 Omni Transformation](https://docs.kie.ai/market/kling/v3-omni-transformation.md): ## Query Task Status
 - Video Models > Kling [Kling 3.0 Omni  Image To Video](https://docs.kie.ai/market/kling/v3-omni-image-to-video.md): ## Query Task Status
@@ -226,6 +234,9 @@
 - Video Models > Infinitalk [Infinitalk - From Audio](https://docs.kie.ai/market/infinitalk/from-audio.md): Content generation using infinitalk/from-audio
 - Video Models > PixVerse [PixVerse V6 Max Text-to-Video](https://docs.kie.ai/market/pixverse/v6-max-text-to-video.md): PixVerse V6 Max text-to-video. Generate cinematic video up to 15 seconds at up to 1080p, with optional native audio synchronized to the picture.
 - Video Models > PixVerse [PixVerse V6 Max Image-to-Video](https://docs.kie.ai/market/pixverse/v6-max-image-to-video.md): PixVerse V6 Max image-to-video. Animate a single reference image as the first frame into cinematic video up to 15 seconds at up to 1080p, with optional native audio synchronized to the picture. The output aspect ratio follows the input image; do not send `aspect_ratio`.
+- Video Models > PixVerse [PixVerse V7 Text-to-Video](https://docs.kie.ai/market/pixverse/v7-text-to-video.md): ## Create Task
+- Video Models > PixVerse [PixVerse V7 Image-to-Video](https://docs.kie.ai/market/pixverse/v7-image-to-video.md): ## Create Task
+- Video Models > PixVerse [PixVerse V7 Fusion / Reference-to-Video](https://docs.kie.ai/market/pixverse/v7-reference-to-video.md): ## Create Task
 - Video Models > PixVerse [PixVerse V6 Text-to-Video](https://docs.kie.ai/market/pixverse/text-to-video.md): ## Query Task Status
 - Video Models > PixVerse [PixVerse V6 Image-to-Video](https://docs.kie.ai/market/pixverse/image-to-video.md): ## Query Task Status
 - Video Models > PixVerse [PixVerse V6 First & Last Frame Transition](https://docs.kie.ai/market/pixverse/transition.md): ## Query Task Status
@@ -267,6 +278,12 @@
 - Video Models > LTX [LTX 2.5 Fast Audio-to-Video](https://docs.kie.ai/market/ltx/2-5-fast-audio-to-video.md): Generate a video that follows an input audio clip — speech, singing or music. Lips and motion follow the sound, and the input audio is kept as the soundtrack. Optionally give a first-frame image (for example a portrait for a talking video).
 - Video Models > LTX [LTX 2.5 Pro Text-to-Video](https://docs.kie.ai/market/ltx/2-5-pro-text-to-video.md): LTX 2.5 Pro generates a video with synchronized native audio — dialogue, sound effects and ambience — from a text prompt, with finer faces, textures and on-screen text than LTX 2.5 Fast. 720p or 1080p, 24–50 fps, 6–10 seconds.
 - Video Models > LTX [LTX 2.5 Pro Image-to-Video](https://docs.kie.ai/market/ltx/2-5-pro-image-to-video.md): LTX 2.5 Pro animates an image into a video with synchronized native audio, with finer detail than LTX 2.5 Fast. The image is used as the first frame and sets the aspect ratio of the output.
+- Video Models > LongCat [LongCat Avatar 1.6](https://docs.kie.ai/market/longcat/avatar-1-6.md): Turn one image and one audio clip into a talking or singing video with LongCat Avatar 1.6. The subject in the image speaks or sings along with the audio, and the audio is kept as the soundtrack. The model uses the parameter `model=longcat/avatar-1-6`. Try it online and see pricing on the [LongCat Avatar 1.6 API page](https://kie.ai/longcat-avatar-1-6).
+- Video Models > HappyWan [HappyWan - Video](https://docs.kie.ai/market/happywan/video.md): ## Create Task
+- Video Models > HappyWan [HappyWan - Video Prime](https://docs.kie.ai/market/happywan/video-prime.md): ## Create Task
+- Video Models > Muse [Muse Video 2.0](https://docs.kie.ai/market/muse/video-2-0.md): ## Overview
+- Music Models > ElevenLabs [Elevenlabs Text to Speech V4](https://docs.kie.ai/market/elevenlabs/text-to-speech-v4.md): Generate natural, expressive speech with **ElevenLabs Eleven v4**, the quality-first ElevenLabs voice model.
+- Music Models > ElevenLabs [Elevenlabs Text to Speech V4 Turbo](https://docs.kie.ai/market/elevenlabs/text-to-speech-v4-turbo.md): Generate natural, expressive speech with **ElevenLabs Eleven v4 Turbo**, the low-latency version of Eleven v4.
 - Music Models > ElevenLabs [elevenlabs/audio-isolation](https://docs.kie.ai/market/elevenlabs/audio-isolation.md): :::warning
 - Music Models > ElevenLabs [elevenlabs/text-to-dialogue-v3](https://docs.kie.ai/market/elevenlabs/text-to-dialogue-v3.md): Dialogue text-to-speech generation using elevenlabs/text-to-dialogue-v3
 - Music Models > ElevenLabs [elevenlabs/text-to-speech-multilingual-v2](https://docs.kie.ai/market/elevenlabs/text-to-speech-multilingual-v2.md): Content generation using elevenlabs/text-to-speech-multilingual-v2
@@ -300,6 +317,10 @@
 - Music Models > Suno > Sounds Generation [Generate sounds](https://docs.kie.ai/suno-api/generate-sounds.md): :::warning Document updated
 - Music Models > Suno > Speech Generation [Generate Speech](https://docs.kie.ai/suno-api/generate-speech.md): Create a Suno Speech generation task. Supports **Simple** and **Advanced** modes, switched by `customMode`. The two modes have mutually exclusive fields — do not mix them.
 - Music Models > NVIDIA [Nemotron 3.5 Transcribe](https://docs.kie.ai/market/nvidia/nemotron-3-5-transcribe.md): Transcribe speech to text with Nemotron 3.5 Transcribe, KIE hosted. Send a public audio URL, or a video with an audio track, and get the transcript; the spoken language is detected automatically. Optionally add word-level timestamps with speaker labels, or translate the speech instead. The model uses the parameter `model=nvidia/nemotron-3-5-transcribe`. Try it online and see pricing on the [Nemotron 3.5 Transcribe API page](https://kie.ai/nemotron-3-5-transcribe).
+- Music Models > Bytedance [Seed Audio 1.5 Text to Audio](https://docs.kie.ai/market/bytedance/seed-audio-1-5-text-to-audio.md): Seed Audio 1.5 Text to Audio generates voices, sound effects and music from a prompt, optionally with reference voices or one reference image. The model uses the parameter `model=bytedance/seed-audio-1-5-text-to-audio`.
+- Music Models > Bytedance [Seed Audio 1.5 Video to Audio](https://docs.kie.ai/market/bytedance/seed-audio-1-5-video-to-audio.md): Seed Audio 1.5 Video to Audio creates a soundtrack for your video. The model uses the parameter `model=bytedance/seed-audio-1-5-video-to-audio`.
+- Music Models > Bytedance [Seed Audio 1.5 Video Dubbing](https://docs.kie.ai/market/bytedance/seed-audio-1-5-video-dubbing.md): Seed Audio 1.5 Video Dubbing translates the speech in a video into another language. The model uses the parameter `model=bytedance/seed-audio-1-5-video-dubbing`.
+- Music Models > Bytedance [Seed Audio 1.5 Audio Separation](https://docs.kie.ai/market/bytedance/seed-audio-1-5-audio-separation.md): Seed Audio 1.5 Audio Separation splits audio into separate tracks. The model uses the parameter `model=bytedance/seed-audio-1-5-audio-separation`.
 - Chat  Models > GPT [GPT 5.2](https://docs.kie.ai/market/chat/gpt-5-2.md): :::warning
 - Chat  Models > GPT [GPT 5.5 (response)](https://docs.kie.ai/market/chat/gpt-5-5.md): :::warning
 - Chat  Models > GPT [GPT 5.6 Luna](https://docs.kie.ai/market/chat/gpt-5-6-luna.md): > GPT 5.6 Luna uses an OpenAI Responses–compatible endpoint (input/output items and response.* streaming events).
@@ -309,6 +330,7 @@
 - Chat  Models > GPT [GPT 6.1 Terra](https://docs.kie.ai/market/chat/gpt-6-1-terra.md): > GPT 6.1 Terra uses an OpenAI Responses–compatible endpoint (input/output items and response.* streaming events). Try it online and see pricing on the [GPT-6.1 Terra API page](https://kie.ai/gpt-6-1-terra).
 - Chat  Models > GPT [GPT 6.2 Sol](https://docs.kie.ai/market/chat/gpt-6-2-sol.md): > GPT 6.2 Sol uses an OpenAI Responses–compatible endpoint (input/output items and response.* streaming events). Try it online and see pricing on the [GPT-6.2 Sol API page](https://kie.ai/gpt-6-2-sol).
 - Chat  Models > GPT [GPT 6.2 Astra](https://docs.kie.ai/market/chat/gpt-6-2-astra.md): > GPT 6.2 Astra uses an OpenAI Responses–compatible endpoint (input/output items and response.* streaming events). Try it online and see pricing on the [GPT-6.2 Astra API page](https://kie.ai/gpt-6-2-astra).
+- Chat  Models > GPT [GPT 6.3 Astra](https://docs.kie.ai/market/chat/gpt-6-3-astra.md): > GPT 6.3 Astra uses an OpenAI Responses–compatible endpoint (input/output items and response.* streaming events). Try it online and see pricing on the [GPT-6.3 Astra API page](https://kie.ai/gpt-6-3-astra).
 - Chat  Models > GPT [GPT 5.6 Terra](https://docs.kie.ai/market/chat/gpt-5-6-terra.md): > GPT 5.6 Terra uses an OpenAI Responses–compatible endpoint (input/output items and response.* streaming events).
 - Chat  Models > GPT [GPT 5.6 Sol](https://docs.kie.ai/market/chat/gpt-5-6-sol.md): > GPT 5.6 Sol uses an OpenAI Responses–compatible endpoint (input/output items and response.* streaming events).
 - Chat  Models > GPT [GPT 6.1 Sol](https://docs.kie.ai/market/chat/gpt-6-1-sol.md): > GPT 6.1 Sol uses an OpenAI Responses–compatible endpoint (input/output items and response.* streaming events).
@@ -352,6 +374,8 @@
 - Chat  Models > Deepseek [DeepSeek V4.1 Flash](https://docs.kie.ai/market/deepseek-v4-1-flash.md): :::warning
 - Chat  Models > Kimi [Kimi K3.1 Pro](https://docs.kie.ai/market/kimi/kimi-k3-1-pro.md): :::warning
 - Chat  Models > Kimi [Kimi K3](https://docs.kie.ai/market/kimi/kimi-k3.md): :::warning
+- 3D Models > Bytedance [Seed3D 3.0 Image to 3D](https://docs.kie.ai/market/bytedance/seed3d-3-0-image-to-3d.md): Seed3D 3.0 Image to 3D turns photos of an object into a 3D model, either textured with PBR materials or untextured (white). The model uses the parameter `model=bytedance/seed3d-3-0-image-to-3d`. Try Seed3D 3.0 in the online playground and see pricing on the [Seed3D 3.0 API page](https://kie.ai/seed3d-3-0).
+- 3D Models > Bytedance [Seed3D 3.0 Mesh to Texture](https://docs.kie.ai/market/bytedance/seed3d-3-0-mesh-to-texture.md): Seed3D 3.0 Mesh to Texture paints PBR textures onto an untextured 3D model (GLB) using photos of the same object. The model uses the parameter `model=bytedance/seed3d-3-0-mesh-to-texture`. Try Seed3D 3.0 in the online playground and see pricing on the [Seed3D 3.0 API page](https://kie.ai/seed3d-3-0).
 - [Get Task Details](https://docs.kie.ai/market/common/get-task-detail.md): Query the status and results of any task created in the Market models. This is a unified query interface that works with all models under the Market category.
 - [Base64 File Upload](https://docs.kie.ai/file-upload-api/upload-file-base-64.md): :::info[]
 - [File Stream Upload](https://docs.kie.ai/file-upload-api/upload-file-stream.md): :::info[]
@@ -383,6 +407,10 @@
 - Image    Models > Google [Google Nano Banana](https://docs.kie.ai/cn/market/google/nano-banana.md): 基于 google/nano-banana 模型实现内容生成
 - Image    Models > Google [Nano Banana Pro 图生图](https://docs.kie.ai/cn/market/google/pro-image-to-image.md): 基于 Nano Banana Pro 模型实现图像生成
 - Image    Models > Google [使用 nano-banana-2-1 生成图片](https://docs.kie.ai/cn/market/google/nanobanana-2-1.md): 基于 Nano Banana 2-1 模型实现图像生成
+- Image    Models > Google [Nano Banana 3 图片生成与编辑](https://docs.kie.ai/cn/market/google/nano-banana-3.md): 使用 Google 的图片生成与编辑模型 Nano Banana 3 生成和编辑图片。只传 `prompt` 即为文生图；再传 `image_input` 参考图即为图生图。本接口使用参数 `"model": "nano-banana-3"`。
+- Image    Models > Google [Nano Banana 3 图层分离](https://docs.kie.ai/cn/market/google/nano-banana-3-layer-decomposition.md): 使用 Google 的 Nano Banana 3 对一张图做图层分离：得到一张去掉各元素后的背景图，加上每个视觉元素各一张透明 PNG，位置都与原图一致。可用于换背景，或只改其中一个元素而不影响其余部分。本接口使用参数 `"model": "nano-banana-3-layer-decomposition"`。
+- Image    Models > Google [Nano Banana 3 图片放大](https://docs.kie.ai/cn/market/google/nano-banana-3-upscale.md): 使用 Google 的 Nano Banana 3 把一张图片放大到 2K、4K 或 8K，保持原图的构图和宽高比。只需传一张图，不需要提示词。本接口使用参数 `"model": "nano-banana-3-upscale"`。
+- Image    Models > Google [Nano Banana 3 抠图](https://docs.kie.ai/cn/market/google/nano-banana-3-segment.md): 使用 Google 的 Nano Banana 3 从一张图片里抠出指定的物体，每个物体各返回一张透明 PNG。可以用 `objects` 描述要抠的物体，也可以用 `marked_image_url` 在图片副本上标出目标，或两者同时使用。本接口使用参数 `"model": "nano-banana-3-segment"`。
 - Image    Models > Google [Nano Banana 2 Lite](https://docs.kie.ai/cn/market/google/nano-banana-2-lite.md): ## 创建任务
 - Image    Models > Flux-2 [Flux-2 Pro 图生图](https://docs.kie.ai/cn/market/flux2/pro-image-to-image.md): 使用 flux-2/pro-image-to-image 进行图像生成
 - Image    Models > Flux-2 [Flux-2 Pro 文生图](https://docs.kie.ai/cn/market/flux2/pro-text-to-image.md): 基于 Flux-2 先进 AI 模型的高质量写实风格图像生成
@@ -413,6 +441,8 @@
 - Image    Models > Topaz [Topaz 图像优化](https://docs.kie.ai/cn/market/topaz/image-upscale.md): 基于 Topaz 先进的 AI 放大技术，提升图像分辨率与画质
 - Image    Models > Recraft [Recraft 背景移除](https://docs.kie.ai/cn/market/recraft/remove-background.md): 基于 recraft/remove-background 实现图像去背景
 - Image    Models > Recraft [Recraft 图像优化](https://docs.kie.ai/cn/market/recraft/crisp-upscale.md): 基于 Recraft 先进的 AI 放大技术，提升图像分辨率与画质
+- Image    Models > Ideogram [Ideogram 4.6 Dev 文生图](https://docs.kie.ai/cn/market/ideogram/v4-6-dev-text-to-image.md): 使用 Ideogram 4.6 Dev 根据文本提示词生成图片。模型参数为 `model=ideogram/v4-6-dev-text-to-image`。
+- Image    Models > Ideogram [Ideogram 4.6 Dev 图像编辑](https://docs.kie.ai/cn/market/ideogram/v4-6-dev-edit.md): 使用 Ideogram 4.6 Dev 按文字指令修改图片，可另加最多 4 张参考图合成到结果里。模型参数为 `model=ideogram/v4-6-dev-edit`。
 - Image    Models > Ideogram [Ideogram 角色编辑](https://docs.kie.ai/cn/market/ideogram/character-edit.md): 基于 ideogram/character-edit 模型实现图像生成
 - Image    Models > Ideogram [Ideogram 角色重混](https://docs.kie.ai/cn/market/ideogram/character-remix.md): 基于 ideogram/character-remix 模型实现图像生成
 - Image    Models > Ideogram [Ideogram 角色图像生成](https://docs.kie.ai/cn/market/ideogram/character.md): 基于 ideogram/character 模型实现图像生成
@@ -468,6 +498,8 @@
 - Video Models > Kling [Kling 4.0 关键帧生成视频](https://docs.kie.ai/cn/market/kling/v4-keyframe-to-video.md): 使用 Kling 4.0，根据首帧、中间帧和尾帧图片生成视频。在提示词中用 `@first_frame`、`@keyframe_1`、`@last_frame` 引用对应帧。
 - Video Models > Kling [Kling 4.0 Flash 关键帧生成视频](https://docs.kie.ai/cn/market/kling/v4-flash-keyframe-to-video.md): 使用 Kling 4.0 Flash，根据首帧图片生成视频；不传首帧时等同于纯文生视频。在提示词中用 `@first_frame` 引用首帧。不支持中间帧 `keyframes` 和尾帧 `last_frame`。 可以在 [Kling 4.0 Flash API 页面](https://kie.ai/kling-4-0-flash) 在线试用并查看价格。
 - Video Models > Kling [Kling 4.0 Flash 参考生成视频](https://docs.kie.ai/cn/market/kling/v4-flash-reference-to-video.md): 使用 Kling 4.0 Flash，根据参考图、参考视频和主体生成视频。在提示词中用 `@image_1`、`@video_1` 或自定义 `@名称` 引用素材。不支持独立声音 `voices`，需要人物声音时请绑在主体的 `voice_url` 上。 可以在 [Kling 4.0 Flash API 页面](https://kie.ai/kling-4-0-flash) 在线试用并查看价格。
+- Video Models > Kling [Kling 4.5 Preview 文生视频](https://docs.kie.ai/cn/market/kling/v4-5-preview-text-to-video.md): 使用 Kling 4.5 Preview 根据文本提示词生成视频：单条 3 到 45 秒，可出 480p 或 1080p，支持六种固定画面比例和 `auto`。声音随画面一起生成，没有关闭开关。在 [Kling 4.5 API 页面](https://kie.ai/kling-4-5) 可以在线试用并查看价格。
+- Video Models > Kling [Kling 4.5 Preview 图生视频](https://docs.kie.ai/cn/market/kling/v4-5-preview-image-to-video.md): 使用 Kling 4.5 Preview 根据首帧（可再加尾帧）生成视频：单条 3 到 45 秒，可出 480p 或 1080p。首帧必填，不支持只传尾帧。声音随画面一起生成，没有关闭开关。在 [Kling 4.5 API 页面](https://kie.ai/kling-4-5) 可以在线试用并查看价格。
 - Video Models > Bytedance [Bytedance Seedance 2.0](https://docs.kie.ai/cn/market/bytedance/seedance-2.md): ## 查询任务状态
 - Video Models > Bytedance [Bytedance Seedance 2.0 Fast](https://docs.kie.ai/cn/market/bytedance/seedance-2-fast.md): ## 查询任务状态
 - Video Models > Bytedance [Bytedance Seedance 2.0 Mini](https://docs.kie.ai/cn/market/bytedance/seedance-2-mini.md): ## 查询任务状态
@@ -520,6 +552,9 @@
 - Video Models > Gemini Omni [Gemini Omni Character 生角色](https://docs.kie.ai/cn/market/gemini-omni-character.md): - image_urls 支持 1–2 张（索引 0 为肖像，索引 1 为可选全身图），单张不超过 20MB。
 - Video Models > PixVerse [PixVerse V6 Max 文生视频](https://docs.kie.ai/cn/market/pixverse/v6-max-text-to-video.md): PixVerse V6 Max 文生视频。支持最长 15 秒、最高 1080p 的电影级视频，可按需生成与画面同步的原生音频。
 - Video Models > PixVerse [PixVerse V6 Max 图生视频](https://docs.kie.ai/cn/market/pixverse/v6-max-image-to-video.md): PixVerse V6 Max 图生视频。以 1 张参考图作为首帧，生成最长 15 秒、最高 1080p 的视频，可按需生成与画面同步的原生音频。画面比例由输入图决定，请勿再传 `aspect_ratio`。
+- Video Models > PixVerse [PixVerse V7 文生视频](https://docs.kie.ai/cn/market/pixverse/v7-text-to-video.md): ## 创建任务
+- Video Models > PixVerse [PixVerse V7 图生视频](https://docs.kie.ai/cn/market/pixverse/v7-image-to-video.md): ## 创建任务
+- Video Models > PixVerse [PixVerse V7 参考生视频](https://docs.kie.ai/cn/market/pixverse/v7-reference-to-video.md): ## 创建任务
 - Video Models > PixVerse [PixVerse V6 文生视频](https://docs.kie.ai/cn/market/pixverse/text-to-video.md):  ## 查询任务状态
 - Video Models > PixVerse [PixVerse V6 图生视频](https://docs.kie.ai/cn/market/pixverse/image-to-video.md):  ## 查询任务状态
 - Video Models > PixVerse [PixVerse V6 首尾帧/转场](https://docs.kie.ai/cn/market/pixverse/transition.md):  ## 查询任务状态
@@ -548,10 +583,16 @@
 - Video Models > LTX [LTX 2.5 Fast 音频转视频](https://docs.kie.ai/cn/market/ltx/2-5-fast-audio-to-video.md): 根据输入的一段音频（说话、唱歌或音乐）生成视频：口型和动作跟着声音走，成片音轨就是输入的音频。可以再给一张图作为第一帧（例如一张人像 + 一段语音 → 说话视频）。
 - Video Models > LTX [LTX 2.5 Pro 文生视频](https://docs.kie.ai/cn/market/ltx/2-5-pro-text-to-video.md): LTX 2.5 Pro 根据文本提示词生成视频，画面与原生声音（对白、音效、环境声）一次生成；人脸、纹理和画面文字比 LTX 2.5 Fast 更细。720p 或 1080p，24–50 fps，6–10 秒。
 - Video Models > LTX [LTX 2.5 Pro 图生视频](https://docs.kie.ai/cn/market/ltx/2-5-pro-image-to-video.md): LTX 2.5 Pro 把一张图片生成视频，并同步生成原生声音，细节比 LTX 2.5 Fast 更好。图片作为第一帧，输出画面比例跟随这张图。
+- Video Models > LongCat [LongCat Avatar 1.6](https://docs.kie.ai/cn/market/longcat/avatar-1-6.md): 用 LongCat Avatar 1.6 把一张图片和一段音频变成说话或唱歌的视频：图中的主体跟着音频开口，成片音轨就是这段音频。模型参数为 `model=longcat/avatar-1-6`。在线试用与价格见 [LongCat Avatar 1.6 API 页面](https://kie.ai/longcat-avatar-1-6)。
+- Video Models > HappyWan [HappyWan - 生成视频](https://docs.kie.ai/cn/market/happywan/video.md): ## 创建任务
+- Video Models > HappyWan [HappyWan Prime - 生成视频](https://docs.kie.ai/cn/market/happywan/video-prime.md): ## 创建任务
+- Video Models > Muse [Muse Video 2.0](https://docs.kie.ai/cn/market/muse/video-2-0.md): ## 概述
 - Music Models > ElevenLabs [ElevenLabs对话文生语音V3](https://docs.kie.ai/cn/market/elevenlabs/text-to-dialogue-v3.md): ## 支持的音色
 - Music Models > ElevenLabs [ElevenLabs Turbo 2.5文生语音](https://docs.kie.ai/cn/market/elevenlabs/text-to-speech-turbo-2-5.md): ## 查询任务状态
 - Music Models > ElevenLabs [ElevenLabs文生语音 多语言V2](https://docs.kie.ai/cn/market/elevenlabs/text-to-speech-multilingual-v2.md): ## 查询任务状态
 - Music Models > ElevenLabs [ElevenLabs音频分离](https://docs.kie.ai/cn/market/elevenlabs/audio-isolation.md): :::warning
+- Music Models > ElevenLabs [ElevenLabs文生语音 V4](https://docs.kie.ai/cn/market/elevenlabs/text-to-speech-v4.md): 使用 **ElevenLabs Eleven v4** 生成自然、富有表现力的语音，这是 ElevenLabs 质量优先的语音模型。
+- Music Models > ElevenLabs [ElevenLabs文生语音 V4 Turbo](https://docs.kie.ai/cn/market/elevenlabs/text-to-speech-v4-turbo.md): 使用 **ElevenLabs Eleven v4 Turbo** 生成自然、富有表现力的语音，它是 Eleven v4 的低延迟版本。
 - Music Models > Gemini [Gemini 3.1 Flash文生语音](https://docs.kie.ai/cn/market/google/gemini-3-1-flash-tts.md): 使用 Gemini 3.1 Flash 进行文本转语音。
 - Music Models > Gemini [Gemini 2.5 Pro文生语音](https://docs.kie.ai/cn/market/google/gemini-2-5-pro-tts.md): 使用 Gemini 2.5 Pro 进行文本转语音。
 - Music Models > Gemini [Gemini 3.8 Flash 文生语音](https://docs.kie.ai/cn/market/google/gemini-3-8-flash-tts.md): 使用 Gemini 3.8 Flash 进行文本转语音。
@@ -581,6 +622,10 @@
 - Music Models > Suno > Sounds Generation [生成声音](https://docs.kie.ai/cn/suno-api/generate-sounds.md): :::warning 文档已更新
 - Music Models > Suno > Speech Generation [生成语音](https://docs.kie.ai/cn/suno-api/generate-speech.md): 用于创建 Suno Speech 语音生成任务。支持 **Simple** 与 **Advanced** 两种模式，由 `customMode` 切换。两种模式字段互斥，不要混传。
 - Music Models > NVIDIA [Nemotron 3.5 Transcribe 语音转文字](https://docs.kie.ai/cn/market/nvidia/nemotron-3-5-transcribe.md): 使用 Nemotron 3.5 Transcribe 将语音转为文字（KIE hosted）。提交一个公网音频地址（也可以是带音轨的视频）即可拿到转写文本，语种自动识别；可选加上词级时间戳与说话人标签，或改为翻译。调用时参数 `model=nvidia/nemotron-3-5-transcribe`。 可以在 [Nemotron 3.5 Transcribe API 页面](https://kie.ai/nemotron-3-5-transcribe) 在线试用并查看价格。
+- Music Models > Bytedance [Seed Audio 1.5 Text to Audio](https://docs.kie.ai/cn/market/bytedance/seed-audio-1-5-text-to-audio.md): Seed Audio 1.5 Text to Audio 根据提示词生成人声、音效和音乐，可加参考音色或一张参考图。模型参数为 `model=bytedance/seed-audio-1-5-text-to-audio`。
+- Music Models > Bytedance [Seed Audio 1.5 Video to Audio](https://docs.kie.ai/cn/market/bytedance/seed-audio-1-5-video-to-audio.md): Seed Audio 1.5 Video to Audio 为你的视频生成配音配乐。模型参数为 `model=bytedance/seed-audio-1-5-video-to-audio`。
+- Music Models > Bytedance [Seed Audio 1.5 Video Dubbing](https://docs.kie.ai/cn/market/bytedance/seed-audio-1-5-video-dubbing.md): Seed Audio 1.5 Video Dubbing 把视频里的人声翻译成另一种语言。模型参数为 `model=bytedance/seed-audio-1-5-video-dubbing`。
+- Music Models > Bytedance [Seed Audio 1.5 Audio Separation](https://docs.kie.ai/cn/market/bytedance/seed-audio-1-5-audio-separation.md): Seed Audio 1.5 Audio Separation 把音频拆成多条分轨。模型参数为 `model=bytedance/seed-audio-1-5-audio-separation`。
 - Chat  Models > GPT [GPT 5.2](https://docs.kie.ai/cn/market/chat/gpt-5-2.md): :::warning
 - Chat  Models > GPT [GPT 5.5 (response)](https://docs.kie.ai/cn/market/chat/gpt-5-5.md): :::warning
 - Chat  Models > GPT [GPT 5.6 Luna](https://docs.kie.ai/cn/market/chat/gpt-5-6-luna.md): # GPT 5.6 Luna
@@ -590,6 +635,7 @@
 - Chat  Models > GPT [GPT 6.1 Terra](https://docs.kie.ai/cn/market/chat/gpt-6-1-terra.md): > GPT 6.1 Terra 通过兼容 OpenAI Responses 协议的端点提供（input/output 结构，流式为 response.* 事件）。 可以在 [GPT-6.1 Terra API 页面](https://kie.ai/gpt-6-1-terra) 在线试用并查看价格。
 - Chat  Models > GPT [GPT 6.2 Sol](https://docs.kie.ai/cn/market/chat/gpt-6-2-sol.md): > GPT 6.2 Sol 通过兼容 OpenAI Responses 协议的端点提供（input/output 结构，流式为 response.* 事件）。可以在 [GPT-6.2 Sol API 页面](https://kie.ai/gpt-6-2-sol) 在线试用并查看价格。
 - Chat  Models > GPT [GPT 6.2 Astra](https://docs.kie.ai/cn/market/chat/gpt-6-2-astra.md): # GPT 6.2 Astra
+- Chat  Models > GPT [GPT 6.3 Astra](https://docs.kie.ai/cn/market/chat/gpt-6-3-astra.md): # GPT 6.3 Astra
 - Chat  Models > GPT [GPT 5.6 Terra](https://docs.kie.ai/cn/market/chat/gpt-5-6-terra.md): # GPT 5.6 Terra
 - Chat  Models > GPT [GPT 5.6 Sol](https://docs.kie.ai/cn/market/chat/gpt-5-6-sol.md): # GPT 5.6 Sol
 - Chat  Models > GPT [GPT 6.1 Sol ](https://docs.kie.ai/cn/market/chat/gpt-6-1-sol.md): > GPT 6.1 Sol 通过兼容 OpenAI Responses 协议的端点提供（input/output 结构，流式为 response.* 事件）。
@@ -633,6 +679,8 @@
 - Chat  Models > Deepseek [DeepSeek V4.1 Flash](https://docs.kie.ai/cn/market/deepseek-v4-1-flash.md): :::warning
 - Chat  Models > Kimi [Kimi K3.1 Pro](https://docs.kie.ai/cn/market/kimi/kimi-k3-1-pro.md): :::warning
 - Chat  Models > Kimi [Kimi K3](https://docs.kie.ai/cn/market/kimi/kimi-k3.md): :::warning
+- 3D Models > Bytedance [Seed3D 3.0 Image to 3D](https://docs.kie.ai/cn/market/bytedance/seed3d-3-0-image-to-3d.md): Seed3D 3.0 Image to 3D 根据物体照片生成 3D 模型，可选带 PBR 材质贴图或白模（无贴图）。模型参数为 `model=bytedance/seed3d-3-0-image-to-3d`。在 [Seed3D 3.0 API 页面](https://kie.ai/seed3d-3-0) 可以在线试用并查看价格。
+- 3D Models > Bytedance [Seed3D 3.0 Mesh to Texture](https://docs.kie.ai/cn/market/bytedance/seed3d-3-0-mesh-to-texture.md): Seed3D 3.0 Mesh to Texture 根据同一物体的照片，为无贴图的 3D 模型（GLB）生成 PBR 材质贴图。模型参数为 `model=bytedance/seed3d-3-0-mesh-to-texture`。在 [Seed3D 3.0 API 页面](https://kie.ai/seed3d-3-0) 可以在线试用并查看价格。
 - [获取任务详情](https://docs.kie.ai/cn/market/common/get-task-detail.md): ## 概述
 - [Base64 文件上传](https://docs.kie.ai/cn/file-upload-api/upload-file-base-64.md): :::info[]
 - [文件流上传](https://docs.kie.ai/cn/file-upload-api/upload-file-stream.md): :::info[]

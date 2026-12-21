@@ -68,6 +68,32 @@ describe("generateToapisImage", () => {
         { model: "gemini-nano-banana-2.1", prompt: "p", n: 1, size: "4:5", image_urls: ["https://cdn.example.com/a.png"], metadata: { resolution: "2K" } },
       ],
       [
+        {
+          ...base,
+          model: "gemini-nano-banana-3",
+          prompt: "p",
+          aspectRatio: "auto",
+          resolution: "8K",
+          background: "transparent",
+          outputFormat: "png",
+          referenceImages: ["https://cdn.example.com/a.png"],
+        },
+        {
+          model: "gemini-nano-banana-3",
+          prompt: "p",
+          n: 1,
+          size: "auto",
+          image_urls: ["https://cdn.example.com/a.png"],
+          background: "transparent",
+          output_format: "png",
+          metadata: { resolution: "8K" },
+        },
+      ],
+      [
+        { ...base, model: "gemini-nano-banana-3", prompt: "p" },
+        { model: "gemini-nano-banana-3", prompt: "p", n: 1 },
+      ],
+      [
         { ...base, model: "doubao-seedream-5-0-pro", prompt: "p", resolution: "1K", watermark: false },
         { model: "doubao-seedream-5-0-pro", prompt: "p", n: 1, metadata: { resolution: "1K", watermark: false } },
       ],
@@ -150,6 +176,15 @@ describe("generateToapisImage", () => {
       [{ ...base, model: "doubao-seedream-5-5", prompt: "p", resolution: "1.5K" } as unknown as ToapisImageRequest, "invalid_request"],
       [{ ...base, model: "doubao-seedream-5-5", prompt: "p", aspectRatio: "9:21" } as unknown as ToapisImageRequest, "invalid_request"],
       [{ ...base, model: "doubao-seedream-5-5", prompt: "p", background: "transparent", outputFormat: "jpeg" }, "invalid_request"],
+      [{ ...base, model: "gemini-nano-banana-3", prompt: "p", referenceImages: refs(15) }, "reference_limit"],
+      [{ ...base, model: "gemini-nano-banana-3", prompt: "p", background: "transparent", outputFormat: "jpeg" }, "invalid_request"],
+      [{ ...base, model: "gemini-nano-banana-3", prompt: "p", background: "transparent", outputFormat: "jpg" }, "invalid_request"],
+      [{ ...base, model: "gemini-nano-banana-3", prompt: "p", outputFormat: "svg" } as unknown as ToapisImageRequest, "invalid_request"],
+      [{ ...base, model: "gemini-nano-banana-3", prompt: "p", outputFormat: "webp" } as unknown as ToapisImageRequest, "invalid_request"],
+      [{ ...base, model: "gemini-nano-banana-3", prompt: "p", aspectRatio: "9:21" } as unknown as ToapisImageRequest, "invalid_request"],
+      [{ ...base, model: "gemini-nano-banana-3", prompt: "p", resolution: "0.5K" } as unknown as ToapisImageRequest, "invalid_request"],
+      [{ ...base, model: "gemini-nano-banana-3", prompt: "p", task: "upscale" } as unknown as ToapisImageRequest, "invalid_request"],
+      [{ ...base, model: "gemini-nano-banana-3", prompt: "p", referenceImages: [dataUrl(GIF_BYTES, "image/gif")] }, "invalid_reference"],
     ];
     for (const [request, code] of cases) {
       await assert.rejects(generateToapisImage({ ...request, fetch: fake.fetch }), isCode(code), `${request.model} → ${code}`);
@@ -257,10 +292,11 @@ describe("generateToapisImage", () => {
 });
 
 describe("ToAPIs catalogue and pi-ai adapters", () => {
-  it("exposes Gemini Nano Banana 2.1 (not 3.1 Flash Image) and the documented limits", () => {
+  it("exposes Gemini Nano Banana 2.1 and 3 (not 3.1 Flash Image) and the documented limits", () => {
     const limits = Object.fromEntries(TOAPIS_IMAGE_MODELS.map((model) => [model.id, model.referenceImages.max]));
     assert.deepEqual(limits, {
       "gemini-nano-banana-2.1": 14,
+      "gemini-nano-banana-3": 14,
       "gpt-image-2": 14,
       "gpt-image-2.5-flare": null,
       "gpt-image-2.5-sunburst": null,
@@ -269,6 +305,20 @@ describe("ToAPIs catalogue and pi-ai adapters", () => {
       "doubao-seedream-5-0-pro": 10,
       "doubao-seedream-5-5": 10,
     });
+  });
+
+  it("offers Gemini Nano Banana 3's documented options: auto and 14 ratios, 1K to 8K, background and output format", () => {
+    const model = TOAPIS_IMAGE_MODELS.find((entry) => entry.id === "gemini-nano-banana-3");
+    assert.ok(model);
+    assert.deepEqual(model.aspectRatio, {
+      values: ["auto", "1:1", "3:2", "2:3", "4:3", "3:4", "16:9", "9:16", "5:4", "4:5", "21:9", "1:4", "4:1", "1:8", "8:1"],
+      default: "1:1",
+      required: false,
+    });
+    assert.deepEqual(model.resolution, { values: ["1K", "2K", "4K", "8K"], default: "1K", required: false });
+    assert.deepEqual(model.background, { values: ["auto", "transparent", "opaque"], default: "auto", required: false });
+    assert.deepEqual(model.outputFormat, { values: ["png", "jpeg", "jpg"], default: null, required: false });
+    assert.deepEqual(model.referenceImages.acceptedMimeTypes, ["image/png", "image/jpeg", "image/webp"]);
   });
 
   it("declares each ToAPIs operation as its own unified family", () => {
