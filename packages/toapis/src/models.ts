@@ -76,9 +76,7 @@ const TRANSPARENT = ["transparent"] as const;
 // 8K is offered here as ToAPIs documents it; the image kit's resolutions stop at 4K and leave it out.
 const GEMINI_NANO_BANANA_3_RESOLUTIONS = ["1K", "2K", "4K", "8K"] as const;
 const GEMINI_NANO_BANANA_3_BACKGROUNDS = ["auto", "transparent", "opaque"] as const;
-// svg is left out: it is only for task svg_layering, which is not offered. The task modes (layer,
-// upscale, svg_layering) and metadata.grounding, thinkingConfig and media_resolution are left out too:
-// no consumer needs them yet.
+// svg is left out: it is only for task svg_layering, which is not offered.
 const GEMINI_NANO_BANANA_3_FORMATS = ["png", "jpeg", "jpg"] as const;
 
 /**
@@ -229,6 +227,8 @@ function refineGeminiNanoBanana3(request: NormalizedToapisRequest, ctx: z.Refine
   }
 }
 
+// The task modes (layer, upscale, svg_layering) and metadata.grounding, thinkingConfig and
+// media_resolution are left out: no consumer needs them yet.
 const GEMINI_NANO_BANANA_3 = info({
   id: "gemini-nano-banana-3",
   name: "Gemini Nano Banana 3",

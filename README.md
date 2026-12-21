@@ -309,6 +309,7 @@ Both releases add Nano Banana 3 and change nothing else.
 - 8K is offered by the provider packages only: the image kit's resolutions stop at 4K. At 8K, ask for `outputFormat: "jpeg"`: an 8K JPEG (10880x6120 at 16:9) was 33 MB on KIE and 38 MB on ToAPIs on 2026-12-21, and a PNG can pass the 50 MB `maxOutputBytes` default, failing the download of an image already billed. ToAPIs returns a PNG when `outputFormat` is unset.
 - Checked live on 2026-12-21 on both providers: text-to-image at 16:9, `auto` with one 3:5 reference image (returned at 9:16), a transparent PNG (an alpha channel, about 58% transparent), 14 reference images, and 8K JPEG.
 - The image kit lists the families `kie:nano-banana-3` and `toapis:gemini-nano-banana-3` once the new releases are installed. Exclude them in the catalogue policy to keep them out. A ToAPIs key whose token limits its models must allow `gemini-nano-banana-3`.
+- Install them with image kit 0.6.0 or later. Image kit 0.5 lists the new families too, but sends them a `resolution: "8K"` from a JSON body that was not narrowed; 0.6.0 sends only 1K, 2K and 4K.
 
 ### Upgrading to Google 0.11 and image-kit 0.6
 

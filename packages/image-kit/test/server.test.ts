@@ -396,6 +396,12 @@ describe("prepare: resolution, aspect ratio and reference format", () => {
       const prepared = await client().prepare({ ...body, resolution: "8K" } as unknown as ImageRequest);
       assert.equal(prepared.resolution, undefined, appModelId);
     }
+    // 4K is still refused, not dropped, on a model without it (Seedream 5.5 stops at 2K).
+    await rejectsWith(
+      client().prepare(request({ appModelId: "kie:seedream-5-5", aspectRatio: "16:9", resolution: "4K" })),
+      "resolution_unsupported",
+      400,
+    );
   });
 
   it("uses a native ratio or the nearest supported ratio", async () => {
