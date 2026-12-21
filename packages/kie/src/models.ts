@@ -14,6 +14,7 @@ export type KieImageModelId =
   | "gpt-image-2-text-to-image"
   | "gpt-image-2-image-to-image"
   | "nano-banana-2-1"
+  | "nano-banana-3"
   | "seedream/5-5-text-to-image"
   | "seedream/5-5-image-to-image";
 
@@ -28,6 +29,10 @@ export type KieNanoBanana21AspectRatio =
   | "1:1" | "2:3" | "3:2" | "1:4" | "4:1" | "3:4" | "4:3" | "4:5"
   | "5:4" | "1:8" | "8:1" | "9:16" | "16:9" | "21:9" | "auto";
 export type KieNanoBanana21OutputFormat = "png" | "jpg";
+export type KieNanoBanana3AspectRatio = KieNanoBanana21AspectRatio;
+export type KieNanoBanana3Resolution = KieResolution | "8K";
+export type KieNanoBanana3Background = "auto" | "transparent" | "opaque";
+export type KieNanoBanana3OutputFormat = "auto" | "png" | "jpeg" | "jpg" | "webp";
 export type KieSeedream55AspectRatio = "1:1" | "4:3" | "3:4" | "16:9" | "9:16" | "2:3" | "3:2" | "21:9";
 export type KieSeedream55ImageToImageAspectRatio = KieSeedream55AspectRatio | "auto";
 export type KieSeedream55Resolution = "1K" | "2K";
@@ -49,6 +54,8 @@ interface KieModelDefinition {
   info: ImageModelInfo;
   schema: z.ZodType<NormalizedKieRequest>;
   buildInput: (request: NormalizedKieRequest, imageUrls: readonly string[]) => Record<string, unknown>;
+  /** The reference images this request may take, where its options narrow the model's own; default `info.referenceImages`. */
+  referencesFor?: (request: NormalizedKieRequest) => ReferenceImageSpec;
 }
 
 const GROK_RATIOS = ["1:1", "2:3", "3:2", "16:9", "9:16"] as const;
@@ -60,6 +67,10 @@ const RESOLUTIONS = ["1K", "2K", "4K"] as const;
 const GPT_BACKGROUNDS = ["transparent", "opaque", "auto"] as const;
 const NANO_RATIOS = ["1:1", "2:3", "3:2", "1:4", "4:1", "3:4", "4:3", "4:5", "5:4", "1:8", "8:1", "9:16", "16:9", "21:9", "auto"] as const;
 const NANO_FORMATS = ["png", "jpg"] as const;
+// 8K is offered here as KIE documents it; the image kit's resolutions stop at 4K and leave it out.
+const NANO_3_RESOLUTIONS = ["1K", "2K", "4K", "8K"] as const;
+const NANO_3_BACKGROUNDS = ["auto", "transparent", "opaque"] as const;
+const NANO_3_FORMATS = ["auto", "png", "jpeg", "jpg", "webp"] as const;
 const SEEDREAM_55_RATIOS = ["1:1", "4:3", "3:4", "16:9", "9:16", "2:3", "3:2", "21:9"] as const;
 const SEEDREAM_55_IMAGE_TO_IMAGE_RATIOS = [...SEEDREAM_55_RATIOS, "auto"] as const;
 // KIE also offers 1.5K, at the 1K price; it is left out because the image kit's options and prices have no 1.5K tier.
@@ -199,6 +210,21 @@ function seedream55(id: "seedream/5-5-text-to-image" | "seedream/5-5-image-to-im
   };
 }
 
+/** KIE renders Nano Banana 3's transparent background as PNG or WebP only. */
+function refineNanoBanana3(request: NormalizedKieRequest, ctx: z.RefinementCtx): void {
+  if (request.background === "transparent" && (request.outputFormat === "jpeg" || request.outputFormat === "jpg")) {
+    ctx.addIssue({ code: "custom", path: ["background"], message: "background transparent requires outputFormat auto, png or webp" });
+  }
+}
+
+/** With background transparent or opaque, KIE takes JPEG and PNG reference images only. */
+function nanoBanana3References(request: NormalizedKieRequest): ReferenceImageSpec {
+  const spec = NANO_BANANA_3.referenceImages;
+  return request.background === "transparent" || request.background === "opaque"
+    ? { ...spec, acceptedMimeTypes: ["image/png", "image/jpeg"] }
+    : spec;
+}
+
 const GROK_TEXT = info({
   id: "grok-imagine-image-2-0/text-to-image",
   name: "Grok Imagine Image 2.0 (text to image)",
@@ -237,6 +263,23 @@ const NANO_BANANA_21 = info({
   notes: ["Reference images: JPEG, PNG or WebP, up to 30 MB each when passed by URL."],
 });
 
+const NANO_BANANA_3 = info({
+  id: "nano-banana-3",
+  name: "Nano Banana 3",
+  kind: "text-and-image-to-image",
+  promptMaxLength: 20_000,
+  referenceImages: references(0, 14),
+  aspectRatio: option(NANO_RATIOS, "auto"),
+  resolution: option(NANO_3_RESOLUTIONS, "1K"),
+  background: option(NANO_3_BACKGROUNDS, "auto"),
+  outputFormat: option(NANO_3_FORMATS, "auto"),
+  notes: [
+    "Up to 10 object and 4 character reference images: JPEG, PNG or WebP, up to 50 MB each when passed by URL.",
+    "outputFormat auto is usually a JPEG, and a PNG for a transparent background.",
+    "At 8K ask for jpeg: an 8K JPEG was 33 MB on 2026-12-21, and a PNG can pass the 50 MB maxOutputBytes default.",
+  ],
+});
+
 const DEFINITIONS: Record<KieImageModelId, KieModelDefinition> = {
   "grok-imagine-image-2-0/text-to-image": {
     info: GROK_TEXT,
@@ -264,6 +307,28 @@ const DEFINITIONS: Record<KieImageModelId, KieModelDefinition> = {
         image_input: [...imageUrls],
         aspect_ratio: request.aspectRatio,
         resolution: request.resolution,
+        output_format: request.outputFormat,
+      }),
+  },
+  "nano-banana-3": {
+    info: NANO_BANANA_3,
+    schema: z
+      .strictObject({
+        ...baseRequestShape(NANO_BANANA_3),
+        aspectRatio: z.enum(NANO_RATIOS).optional(),
+        resolution: z.enum(NANO_3_RESOLUTIONS).optional(),
+        background: z.enum(NANO_3_BACKGROUNDS).optional(),
+        outputFormat: z.enum(NANO_3_FORMATS).optional(),
+      })
+      .superRefine(refineNanoBanana3),
+    referencesFor: nanoBanana3References,
+    buildInput: (request, imageUrls) =>
+      omitUndefined({
+        prompt: request.prompt,
+        image_input: [...imageUrls],
+        aspect_ratio: request.aspectRatio,
+        resolution: request.resolution,
+        background: request.background,
         output_format: request.outputFormat,
       }),
   },

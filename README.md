@@ -33,8 +33,8 @@ Non-negotiable behaviour (see [ADR 0003](docs/adr/0003-explicit-provider-executi
 Install the exact release asset on the server (build) side and pin the full URL:
 
 ```sh
-pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/kie-v0.10.0/hk01-pi-ai-extra-kie-0.10.0.tgz
-pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/toapis-v0.10.0/hk01-pi-ai-extra-toapis-0.10.0.tgz
+pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/kie-v0.11.0/hk01-pi-ai-extra-kie-0.11.0.tgz
+pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/toapis-v0.11.0/hk01-pi-ai-extra-toapis-0.11.0.tgz
 pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/google-v0.11.0/hk01-pi-ai-extra-google-0.11.0.tgz
 pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/openrouter-v0.3.0/hk01-pi-ai-extra-openrouter-0.3.0.tgz   # optional, chat only, needs pi-ai
 pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/image-kit-v0.6.0/hk01-pi-ai-extra-image-kit-0.6.0.tgz   # optional, needs all three
@@ -79,9 +79,11 @@ try {
 | KIE | `gpt-image-2-text-to-image` | 0 | `aspectRatio`, `resolution`, `background` |
 | KIE | `gpt-image-2-image-to-image` | 1–16 | `aspectRatio`, `resolution`, `background` |
 | KIE | `nano-banana-2-1` | 0–10 | `aspectRatio`, `resolution`, `outputFormat` |
+| KIE | `nano-banana-3` | 0–14 | `aspectRatio` (`auto` allowed), `resolution` (1K/2K/4K/8K), `background`, `outputFormat` (auto/png/jpeg/jpg/webp) |
 | KIE | `seedream/5-5-text-to-image` | 0 | `aspectRatio` (required), `resolution` (1K/2K), `background`, `outputFormat` (png/jpeg) |
 | KIE | `seedream/5-5-image-to-image` | 1–10 | `aspectRatio` (`auto` allowed), `resolution` (1K/2K), `background`, `outputFormat` (png/jpeg) |
 | ToAPIs | `gemini-nano-banana-2.1` | 0–14 | `aspectRatio`, `resolution` |
+| ToAPIs | `gemini-nano-banana-3` | 0–14 | `aspectRatio` (`auto` allowed), `resolution` (1K/2K/4K/8K), `background`, `outputFormat` (png/jpeg/jpg) |
 | ToAPIs | `gpt-image-2` | 0–14 | `aspectRatio`, `resolution`, `background: "transparent"` |
 | ToAPIs | `gpt-image-2.5-flare`, `gpt-image-2.5-sunburst` | not documented (not capped) | `aspectRatio`, `resolution`, `background: "transparent"` |
 | ToAPIs | `gpt-image-2.6-flare`, `gpt-image-2.6-sunburst` | 0–10 | `aspectRatio`, `resolution`, `background: "transparent"` |
@@ -298,6 +300,16 @@ createToapisProvider({
 });
 ```
 
+### Upgrading to KIE 0.11 and ToAPIs 0.11
+
+Both releases add Nano Banana 3 and change nothing else.
+
+- **KIE 0.11.0** adds `nano-banana-3`: 0–14 reference images (up to 10 objects and 4 characters), the 15 ratios of Nano Banana 2.1 (`auto`, the default, follows a reference image), `resolution` 1K, 2K, 4K or 8K (default 1K), `background` (`auto`, `transparent` or `opaque`) and `outputFormat` (`auto`, the default, is usually a JPEG and a PNG for a transparent background). A transparent background needs `outputFormat` auto, png or webp, and with `background` transparent or opaque KIE takes JPEG and PNG reference images only.
+- **ToAPIs 0.11.0** adds `gemini-nano-banana-3`, the Standard tier: 0–14 reference images, 14 ratios plus `auto` (default 1:1), `resolution` 1K, 2K, 4K or 8K (default 1K), `background` and `outputFormat` (`png`, `jpeg` or `jpg`; a transparent background needs png). It is billed per output image, and a prompt that makes the model return several images is billed for each, up to 30. ToAPIs' layer, upscale and SVG task modes, grounding and thinking level are not offered.
+- 8K is offered by the provider packages only: the image kit's resolutions stop at 4K. At 8K, ask for `outputFormat: "jpeg"`: an 8K JPEG (10880x6120 at 16:9) was 33 MB on KIE and 38 MB on ToAPIs on 2026-12-21, and a PNG can pass the 50 MB `maxOutputBytes` default, failing the download of an image already billed. ToAPIs returns a PNG when `outputFormat` is unset.
+- Checked live on 2026-12-21 on both providers: text-to-image at 16:9, `auto` with one 3:5 reference image (returned at 9:16), a transparent PNG (an alpha channel, about 58% transparent), 14 reference images, and 8K JPEG.
+- The image kit lists the families `kie:nano-banana-3` and `toapis:gemini-nano-banana-3` once the new releases are installed. Exclude them in the catalogue policy to keep them out. A ToAPIs key whose token limits its models must allow `gemini-nano-banana-3`.
+
 ### Upgrading to Google 0.11 and image-kit 0.6
 
 Google 0.11.0 is additive. `followReferenceRedirects: false` makes the download of a reference link fail on a redirect, with code `http` and the 3xx status, instead of following it. The default (`true`) keeps the old behaviour, and result images are not affected.
@@ -419,8 +431,8 @@ pnpm add @earendil-works/pi-ai@1.6.0   # peer
 # and the provider packages you register (each its own release asset, see Install above):
 pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/google-v0.11.0/hk01-pi-ai-extra-google-0.11.0.tgz
 pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/openrouter-v0.3.0/hk01-pi-ai-extra-openrouter-0.3.0.tgz
-pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/kie-v0.10.0/hk01-pi-ai-extra-kie-0.10.0.tgz
-pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/toapis-v0.10.0/hk01-pi-ai-extra-toapis-0.10.0.tgz
+pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/kie-v0.11.0/hk01-pi-ai-extra-kie-0.11.0.tgz
+pnpm add https://github.com/kpkonghk01/pi-ai-extra/releases/download/toapis-v0.11.0/hk01-pi-ai-extra-toapis-0.11.0.tgz
 ```
 
 The chat kit and the provider `/pi-ai` entries are ESM-only. A TypeScript project that resolves with `module: NodeNext` needs `"type": "module"` in its `package.json` to import them (with `moduleResolution: Bundler`, as Next.js projects use, nothing is needed). A project with `moduleResolution: node10` cannot resolve the `/pi-ai` subpaths at all. `require()` of any of them fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`.
@@ -661,7 +673,7 @@ Both releases are additive, and a `google-vertex` turn needs both: chat-kit 0.3 
 ## Google AI Studio (server) integration
 
 1. **Secrets.** Put `KIE_API_KEY`, `TOAPIS_API_KEY` and `GEMINI_API_KEY` in the app's server-side Secrets. Never expose them through Vite `define`, client code or a browser request.
-2. **Install.** Add the pinned release URLs to `dependencies` (`"@hk01/pi-ai-extra-kie": "https://github.com/…/kie-v0.10.0/hk01-pi-ai-extra-kie-0.10.0.tgz"`, likewise for ToAPIs and Google; each package has its own version, see Install). Import the packages only from server modules such as `server.ts`. A CommonJS server bundle (`esbuild --format=cjs --packages=external`) works with the main entries.
+2. **Install.** Add the pinned release URLs to `dependencies` (`"@hk01/pi-ai-extra-kie": "https://github.com/…/kie-v0.11.0/hk01-pi-ai-extra-kie-0.11.0.tgz"`, likewise for ToAPIs and Google; each package has its own version, see Install). Import the packages only from server modules such as `server.ts`. A CommonJS server bundle (`esbuild --format=cjs --packages=external`) works with the main entries.
 
    The `/pi-ai` subpath (and pi-ai itself) is ESM-only. AI Studio's preview runs `server.ts` as ESM, so a static `/pi-ai` import works there, but the CommonJS production bundle then fails at startup with `ERR_PACKAGE_PATH_NOT_EXPORTED`. Before using `/pi-ai`, either build the server as ESM (`--format=esm --outfile=dist/server.mjs` and `"start": "node dist/server.mjs"`), or load it with `await import("@earendil-works/pi-ai")` and `await import("@hk01/pi-ai-extra-<provider>/pi-ai")`, which esbuild keeps as runtime imports.
 3. **Generate / edit.** Read the secret on the server and call the helper. Text-to-image and editing differ only by `model` and `referenceImages`:

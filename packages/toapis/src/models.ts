@@ -11,6 +11,7 @@ import { TOAPIS_PROVIDER_ID } from "./constants.ts";
 
 export type ToapisImageModelId =
   | "gemini-nano-banana-2.1"
+  | "gemini-nano-banana-3"
   | "gpt-image-2"
   | "gpt-image-2.5-flare"
   | "gpt-image-2.5-sunburst"
@@ -31,6 +32,10 @@ export type ToapisSeedreamResolution = "1K" | "2K";
 export type ToapisSeedream55AspectRatio = "auto" | "1:1" | "4:3" | "3:4" | "16:9" | "9:16" | "3:2" | "2:3" | "21:9";
 export type ToapisSeedream55Background = "auto" | "opaque" | "transparent";
 export type ToapisSeedream55OutputFormat = "png" | "jpeg";
+export type ToapisGeminiNanoBanana3AspectRatio = "auto" | ToapisGeminiAspectRatio;
+export type ToapisGeminiNanoBanana3Resolution = ToapisResolution | "8K";
+export type ToapisGeminiNanoBanana3Background = "auto" | "transparent" | "opaque";
+export type ToapisGeminiNanoBanana3OutputFormat = "png" | "jpeg" | "jpg";
 
 /** Validated, provider-neutral view of a ToAPIs request before it becomes the generation body. */
 export interface NormalizedToapisRequest {
@@ -51,6 +56,8 @@ interface ToapisModelDefinition {
 }
 
 const GEMINI_RATIOS = ["1:1", "3:2", "2:3", "4:3", "3:4", "16:9", "9:16", "5:4", "4:5", "21:9", "1:4", "4:1", "1:8", "8:1"] as const;
+// size auto follows a single reference image: on 2026-12-21 a 3:5 reference came back 9:16 (756x1344).
+const GEMINI_NANO_BANANA_3_RATIOS = ["auto", ...GEMINI_RATIOS] as const;
 const GPT_IMAGE_2_RATIOS = ["1:1", "3:2", "2:3", "4:3", "3:4", "5:4", "4:5", "16:9", "9:16", "2:1", "1:2", "21:9", "9:21"] as const;
 const GPT_IMAGE_25_RATIOS = ["1:1", "3:2", "2:3", "4:3", "3:4", "5:4", "4:5", "16:9", "9:16", "21:9"] as const;
 // GPT Image 2.6's standard tier does not take size auto: on 2026-11-11 both models answered it with
@@ -66,6 +73,11 @@ const SEEDREAM_55_DEFAULT_RESOLUTION: ToapisSeedreamResolution = "2K";
 const SEEDREAM_55_BACKGROUNDS = ["auto", "opaque", "transparent"] as const;
 const SEEDREAM_55_FORMATS = ["png", "jpeg"] as const;
 const TRANSPARENT = ["transparent"] as const;
+// 8K is offered here as ToAPIs documents it; the image kit's resolutions stop at 4K and leave it out.
+const GEMINI_NANO_BANANA_3_RESOLUTIONS = ["1K", "2K", "4K", "8K"] as const;
+const GEMINI_NANO_BANANA_3_BACKGROUNDS = ["auto", "transparent", "opaque"] as const;
+// svg is left out: it is only for task svg_layering, which is not offered.
+const GEMINI_NANO_BANANA_3_FORMATS = ["png", "jpeg", "jpg"] as const;
 
 /**
  * The pixels Seedream maps each aspect ratio to at a resolution tier: Volcengine's table for
@@ -208,6 +220,30 @@ const GEMINI_NANO_BANANA_21 = info({
   notes: ["Up to 14 reference images."],
 });
 
+/** ToAPIs renders Gemini Nano Banana 3's transparent background only as PNG. */
+function refineGeminiNanoBanana3(request: NormalizedToapisRequest, ctx: z.RefinementCtx): void {
+  if (request.background === "transparent" && (request.outputFormat === "jpeg" || request.outputFormat === "jpg")) {
+    ctx.addIssue({ code: "custom", path: ["background"], message: "background transparent requires outputFormat png" });
+  }
+}
+
+const GEMINI_NANO_BANANA_3 = info({
+  id: "gemini-nano-banana-3",
+  name: "Gemini Nano Banana 3",
+  promptMaxLength: null,
+  referenceImages: references(14),
+  aspectRatio: option(GEMINI_NANO_BANANA_3_RATIOS, "1:1"),
+  resolution: option(GEMINI_NANO_BANANA_3_RESOLUTIONS, "1K"),
+  background: option(GEMINI_NANO_BANANA_3_BACKGROUNDS, "auto"),
+  outputFormat: option(GEMINI_NANO_BANANA_3_FORMATS, null),
+  notes: [
+    "Up to 14 reference images: JPEG, PNG or WebP, up to 20 MB each when passed by URL.",
+    "background transparent requires outputFormat png.",
+    "Billed per output image: a prompt that makes the model return several images is billed for each, up to 30.",
+    "Without outputFormat the image is a PNG. At 8K ask for jpeg: an 8K JPEG was 38 MB on 2026-12-21, and a PNG can pass the 50 MB maxOutputBytes default.",
+  ],
+});
+
 const GPT_IMAGE_2 = info({
   id: "gpt-image-2",
   name: "GPT Image 2",
@@ -266,6 +302,29 @@ const DEFINITIONS: Record<ToapisImageModelId, ToapisModelDefinition> = {
         n: 1,
         size: request.aspectRatio,
         image_urls: nonEmpty(imageUrls),
+        metadata: request.resolution ? { resolution: request.resolution } : undefined,
+      }),
+  },
+  "gemini-nano-banana-3": {
+    info: GEMINI_NANO_BANANA_3,
+    schema: z
+      .strictObject({
+        ...baseRequestShape(GEMINI_NANO_BANANA_3),
+        aspectRatio: z.enum(GEMINI_NANO_BANANA_3_RATIOS).optional(),
+        resolution: z.enum(GEMINI_NANO_BANANA_3_RESOLUTIONS).optional(),
+        background: z.enum(GEMINI_NANO_BANANA_3_BACKGROUNDS).optional(),
+        outputFormat: z.enum(GEMINI_NANO_BANANA_3_FORMATS).optional(),
+      })
+      .superRefine(refineGeminiNanoBanana3),
+    buildBody: (request, imageUrls) =>
+      omitUndefined({
+        model: request.model,
+        prompt: request.prompt,
+        n: 1,
+        size: request.aspectRatio,
+        image_urls: nonEmpty(imageUrls),
+        background: request.background,
+        output_format: request.outputFormat,
         metadata: request.resolution ? { resolution: request.resolution } : undefined,
       }),
   },

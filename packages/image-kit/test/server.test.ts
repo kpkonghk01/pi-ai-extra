@@ -180,6 +180,7 @@ describe("listModels", () => {
         "google:gemini-nano-banana-2.1",
         "google:gemini-3-pro-image",
         "toapis:gemini-nano-banana-2.1",
+        "toapis:gemini-nano-banana-3",
         "toapis:gpt-image-2",
         "toapis:gpt-image-2.5-flare",
         "toapis:gpt-image-2.5-sunburst",
@@ -190,6 +191,7 @@ describe("listModels", () => {
         "kie:grok-imagine-image-2-0",
         "kie:gpt-image-2",
         "kie:nano-banana-2-1",
+        "kie:nano-banana-3",
         "kie:seedream-5-5",
       ],
     );
@@ -211,6 +213,11 @@ describe("listModels", () => {
       min: 0,
       max: 16,
     });
+    // Nano Banana 3 serves 8K, which the kit does not offer: its resolutions stop at 4K.
+    for (const id of ["toapis:gemini-nano-banana-3", "kie:nano-banana-3"]) {
+      assert.deepEqual(byId.get(id)?.resolutions, ["1K", "2K", "4K"], id);
+      assert.deepEqual(byId.get(id)?.referenceLimit, { min: 0, max: 14 }, id);
+    }
     assert.equal(
       byId.get("kie:gpt-image-2")?.providerModel,
       "gpt-image-2-image-to-image",
@@ -423,6 +430,8 @@ describe("prepare: resolution, aspect ratio and reference format", () => {
       ).aspectRatio;
     assert.equal(await keep("google:gemini-nano-banana-2.1"), undefined);
     assert.equal(await keep("kie:nano-banana-2-1"), "auto");
+    assert.equal(await keep("kie:nano-banana-3"), "auto");
+    assert.equal(await keep("toapis:gemini-nano-banana-3"), "auto");
     assert.equal(await keep("kie:gpt-image-2", "1200:675", "2K"), "auto");
     assert.equal(await keep("kie:seedream-5-5"), "auto");
     assert.equal(await keep("toapis:doubao-seedream-5-5"), "auto");

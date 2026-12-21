@@ -6,6 +6,7 @@ export {
   type KieImageRequest,
   type KieImageSettings,
   type KieNanoBanana21Request,
+  type KieNanoBanana3Request,
   type KieSeedream55ImageToImageRequest,
   type KieSeedream55TextToImageRequest,
 } from "./generate.ts";
@@ -19,6 +20,10 @@ export {
   type KieImageModelId,
   type KieNanoBanana21AspectRatio,
   type KieNanoBanana21OutputFormat,
+  type KieNanoBanana3AspectRatio,
+  type KieNanoBanana3Background,
+  type KieNanoBanana3OutputFormat,
+  type KieNanoBanana3Resolution,
   type KieResolution,
   type KieSeedream55AspectRatio,
   type KieSeedream55Background,

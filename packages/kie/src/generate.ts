@@ -28,6 +28,10 @@ import {
   type KieImageModelId,
   type KieNanoBanana21AspectRatio,
   type KieNanoBanana21OutputFormat,
+  type KieNanoBanana3AspectRatio,
+  type KieNanoBanana3Background,
+  type KieNanoBanana3OutputFormat,
+  type KieNanoBanana3Resolution,
   type KieResolution,
   type KieSeedream55AspectRatio,
   type KieSeedream55Background,
@@ -80,6 +84,16 @@ export interface KieNanoBanana21Request extends KieRequestBase {
   outputFormat?: KieNanoBanana21OutputFormat | undefined;
 }
 
+export interface KieNanoBanana3Request extends KieRequestBase {
+  model: "nano-banana-3";
+  aspectRatio?: KieNanoBanana3AspectRatio | undefined;
+  /** 8K is KIE's; the image kit's resolutions stop at 4K. */
+  resolution?: KieNanoBanana3Resolution | undefined;
+  /** transparent and opaque take JPEG or PNG reference images only; transparent needs a PNG or WebP output. */
+  background?: KieNanoBanana3Background | undefined;
+  outputFormat?: KieNanoBanana3OutputFormat | undefined;
+}
+
 export interface KieSeedream55TextToImageRequest extends KieRequestBase {
   model: "seedream/5-5-text-to-image";
   aspectRatio: KieSeedream55AspectRatio;
@@ -101,6 +115,7 @@ export type KieImageRequest =
   | KieGrokImageEditRequest
   | KieGptImage2Request
   | KieNanoBanana21Request
+  | KieNanoBanana3Request
   | KieSeedream55TextToImageRequest
   | KieSeedream55ImageToImageRequest;
 
@@ -134,7 +149,7 @@ export async function generateKieImage(request: KieImageRequest): Promise<ImageG
   const options = parseRequest(ctx, settingsSchema, { apiBaseUrl, uploadBaseUrl, poll, timeoutMs: settings.timeoutMs, maxOutputBytes: settings.maxOutputBytes });
   const definition = kieModelDefinition(request.model as KieImageModelId);
   const parsed = parseRequest(ctx, definition.schema, modelPayload);
-  const references = resolveReferenceImages(ctx, parsed.referenceImages, definition.info.referenceImages);
+  const references = resolveReferenceImages(ctx, parsed.referenceImages, definition.referencesFor?.(parsed) ?? definition.info.referenceImages);
   emitProgress(ctx, { type: "validated", referenceImageCount: references.length });
 
   const apiKey = request.apiKey;

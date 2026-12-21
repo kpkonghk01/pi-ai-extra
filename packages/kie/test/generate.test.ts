@@ -19,6 +19,8 @@ const CREATE_URL = "https://api.kie.ai/api/v1/jobs/createTask";
 const RECORD_URL = /^https:\/\/api\.kie\.ai\/api\/v1\/jobs\/recordInfo\?taskId=/;
 const RESULT_URL = "https://tempfile.aiquickdraw.com/r/result.png";
 const FAST_POLL = { initialDelayMs: 1, maxDelayMs: 2 };
+/** A WebP file's first bytes (RIFF ... WEBP): enough for the type check. */
+const WEBP_BYTES = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x1a, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x20]);
 
 const record = (state: string, extra: Record<string, unknown> = {}) => () =>
   jsonResponse({ code: 200, msg: "success", data: { taskId: "task_1", state, ...extra } });
@@ -158,6 +160,38 @@ describe("generateKieImage", () => {
     });
   });
 
+  it("maps Nano Banana 3 to image_input, aspect_ratio, resolution up to 8K, background and output_format", async () => {
+    const fake = createFakeFetch(kieRoutes());
+    await generateKieImage({
+      ...base,
+      model: "nano-banana-3",
+      prompt: "a sticker of the logo",
+      referenceImages: ["https://cdn.example.com/logo.png"],
+      aspectRatio: "21:9",
+      resolution: "8K",
+      background: "transparent",
+      outputFormat: "webp",
+      fetch: fake.fetch,
+    });
+    assert.deepEqual(bodyOf(fake.callsTo(CREATE_URL)[0]), {
+      model: "nano-banana-3",
+      input: {
+        prompt: "a sticker of the logo",
+        image_input: ["https://cdn.example.com/logo.png"],
+        aspect_ratio: "21:9",
+        resolution: "8K",
+        background: "transparent",
+        output_format: "webp",
+      },
+    });
+  });
+
+  it("leaves Nano Banana 3's defaults to KIE on text-to-image", async () => {
+    const fake = createFakeFetch(kieRoutes());
+    await generateKieImage({ ...base, model: "nano-banana-3", prompt: "a lighthouse", fetch: fake.fetch });
+    assert.deepEqual(bodyOf(fake.callsTo(CREATE_URL)[0]).input, { prompt: "a lighthouse", image_input: [] });
+  });
+
   it("accepts GPT Image 2 at 1:1 in 4K and auto (or no ratio) at 2K and 4K, as KIE's docs now allow", async () => {
     const cases = [["1:1", "4K"], ["auto", "2K"], ["auto", "4K"], [undefined, "2K"], [undefined, "4K"]] as const;
     for (const [aspectRatio, resolution] of cases) {
@@ -194,6 +228,15 @@ describe("generateKieImage", () => {
       [{ ...base, model: "seedream/5-5-image-to-image", prompt: "a fox", referenceImages: refs(11) }, "reference_limit"],
       [{ ...base, model: "seedream/5-5-image-to-image", prompt: "x".repeat(5_001), referenceImages: refs(1) }, "invalid_request"],
       [{ ...base, model: "seedream/5-5-text-to-image", prompt: "fox", aspectRatio: "1:1" }, "invalid_request"],
+      [{ ...base, model: "nano-banana-3", prompt: "x", referenceImages: refs(15) }, "reference_limit"],
+      [{ ...base, model: "nano-banana-3", prompt: "x".repeat(20_001) }, "invalid_request"],
+      [{ ...base, model: "nano-banana-3", prompt: "x", resolution: "16K" } as unknown as KieImageRequest, "invalid_request"],
+      [{ ...base, model: "nano-banana-3", prompt: "x", background: "transparent", outputFormat: "jpeg" }, "invalid_request"],
+      [{ ...base, model: "nano-banana-3", prompt: "x", background: "transparent", outputFormat: "jpg" }, "invalid_request"],
+      [{ ...base, model: "nano-banana-3", prompt: "x", background: "opaque", referenceImages: [dataUrl(WEBP_BYTES, "image/webp")] }, "invalid_reference"],
+      [{ ...base, model: "nano-banana-3", prompt: "x", background: "transparent", referenceImages: [dataUrl(WEBP_BYTES, "image/webp")] }, "invalid_reference"],
+      [{ ...base, model: "nano-banana-3", prompt: "x", referenceImages: refs(1), maskUrl: "https://cdn.example.com/mask.png" } as unknown as KieImageRequest, "invalid_request"],
+      [{ ...base, model: "nano-banana-3", prompt: "x", videoUrl: "https://youtu.be/abc" } as unknown as KieImageRequest, "invalid_request"],
     ];
     for (const [request, code] of cases) {
       await assert.rejects(generateKieImage({ ...request, fetch: fake.fetch }), isCode(code), `${request.model} should fail with ${code}`);
@@ -296,12 +339,13 @@ describe("KIE catalogue and pi-ai adapters", () => {
       "gpt-image-2-text-to-image": [0, 0],
       "gpt-image-2-image-to-image": [1, 16],
       "nano-banana-2-1": [0, 10],
+      "nano-banana-3": [0, 14],
       "seedream/5-5-text-to-image": [0, 0],
       "seedream/5-5-image-to-image": [1, 10],
     });
   });
 
-  it("declares the GPT Image 2, Grok and Seedream 5.5 operation families", () => {
+  it("declares the GPT Image 2, Grok and Seedream 5.5 operation families, and Nano Banana as unified", () => {
     assert.deepEqual(
       KIE_IMAGE_MODELS.map((model) => [model.id, model.familyId, model.operationRole]),
       [
@@ -310,10 +354,26 @@ describe("KIE catalogue and pi-ai adapters", () => {
         ["gpt-image-2-text-to-image", "gpt-image-2", "text-to-image"],
         ["gpt-image-2-image-to-image", "gpt-image-2", "image-to-image"],
         ["nano-banana-2-1", "nano-banana-2-1", "unified"],
+        ["nano-banana-3", "nano-banana-3", "unified"],
         ["seedream/5-5-text-to-image", "seedream-5-5", "text-to-image"],
         ["seedream/5-5-image-to-image", "seedream-5-5", "image-to-image"],
       ],
     );
+  });
+
+  it("offers Nano Banana 3's documented options: 15 ratios with auto, 1K to 8K, background and output format", () => {
+    const model = KIE_IMAGE_MODELS.find((entry) => entry.id === "nano-banana-3");
+    assert.ok(model);
+    assert.deepEqual(model.aspectRatio, {
+      values: ["1:1", "2:3", "3:2", "1:4", "4:1", "3:4", "4:3", "4:5", "5:4", "1:8", "8:1", "9:16", "16:9", "21:9", "auto"],
+      default: "auto",
+      required: false,
+    });
+    assert.deepEqual(model.resolution, { values: ["1K", "2K", "4K", "8K"], default: "1K", required: false });
+    assert.deepEqual(model.background, { values: ["auto", "transparent", "opaque"], default: "auto", required: false });
+    assert.deepEqual(model.outputFormat, { values: ["auto", "png", "jpeg", "jpg", "webp"], default: "auto", required: false });
+    assert.equal(model.promptMaxLength, 20_000);
+    assert.deepEqual(model.referenceImages.acceptedMimeTypes, ["image/png", "image/jpeg", "image/webp"]);
   });
 
   it("generates through pi-ai Models.generateImages with validated metadata", async () => {
