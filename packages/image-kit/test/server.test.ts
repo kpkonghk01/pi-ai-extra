@@ -429,6 +429,26 @@ describe("prepare: resolution, aspect ratio and reference format", () => {
     assert.equal(await keep("toapis:gpt-image-2.6-sunburst", "1200:675"), "16:9");
   });
 
+  it("refuses keepInputAspect without a ratio where the aspect cannot be kept", async () => {
+    const cases: Array<[appModelId: string, parts: readonly ImagePart[]]> = [
+      // Neither omits the ratio, like Google, nor takes "auto".
+      ["toapis:gpt-image-2.6-sunburst", [imagePart(PNG), { text: "Make a card." }]],
+      // No reference image, or more than one: no single aspect to keep.
+      ["kie:nano-banana-2-1", [{ text: "Make a card." }]],
+      ["kie:nano-banana-2-1", [imagePart(PNG), imagePart(PNG), { text: "Make a card." }]],
+    ];
+    for (const [appModelId, parts] of cases) {
+      const error = await rejectsWith(
+        client().prepare(
+          request({ appModelId, parts, keepInputAspect: true, aspectRatio: undefined }),
+        ),
+        "invalid_request",
+        400,
+      );
+      assert.match(error.message, /無法判斷圖片比例/);
+    }
+  });
+
   it("converts references only where the selected family operation cannot accept them", async () => {
     const seen: string[] = [];
     const convertReference = async (
@@ -700,16 +720,19 @@ describe("prepare: Linked references", () => {
 
 describe("ImageRequest", () => {
   /** Type-level checks: this function is compiled, never called. */
-  function requests(parts: ImagePart[]): ImageRequest[] {
+  function requests(parts: ImagePart[], keep: boolean): ImageRequest[] {
     return [
       { appModelId: "kie:gpt-image-2", parts, aspectRatio: "16:9" },
       { appModelId: "kie:gpt-image-2", parts, keepInputAspect: true },
       { appModelId: "kie:gpt-image-2", parts, aspectRatio: "16:9", keepInputAspect: true },
       { appModelId: "kie:gpt-image-2", parts, aspectRatio: "16:9", keepInputAspect: false },
+      { appModelId: "kie:gpt-image-2", parts, aspectRatio: "16:9", keepInputAspect: keep },
       // @ts-expect-error neither a ratio nor keepInputAspect: prepare() refuses it with HTTP 400
       { appModelId: "kie:gpt-image-2", parts },
       // @ts-expect-error keepInputAspect: false does not stand in for a ratio
       { appModelId: "kie:gpt-image-2", parts, keepInputAspect: false },
+      // @ts-expect-error nor does a boolean that may be false: pass aspectRatio as well
+      { appModelId: "kie:gpt-image-2", parts, keepInputAspect: keep },
     ];
   }
 
@@ -719,7 +742,8 @@ describe("ImageRequest", () => {
 
   it("still refuses a request without a ratio that came in untyped, such as a JSON body", async () => {
     const body: unknown = JSON.parse('{"appModelId":"kie:gpt-image-2","parts":[{"text":"a car"}]}');
-    await rejectsWith(client().prepare(body as ImageRequest), "invalid_request", 400);
+    const error = await rejectsWith(client().prepare(body as ImageRequest), "invalid_request", 400);
+    assert.match(error.message, /無法判斷圖片比例/);
   });
 });
 
