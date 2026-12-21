@@ -70,6 +70,7 @@ const NANO_FORMATS = ["png", "jpg"] as const;
 // 8K is offered here as KIE documents it; the image kit's resolutions stop at 4K and leave it out.
 const NANO_3_RESOLUTIONS = ["1K", "2K", "4K", "8K"] as const;
 const NANO_3_BACKGROUNDS = ["auto", "transparent", "opaque"] as const;
+// KIE's mask_url and video_url are left out: no consumer needs mask editing or a video reference yet.
 const NANO_3_FORMATS = ["auto", "png", "jpeg", "jpg", "webp"] as const;
 const SEEDREAM_55_RATIOS = ["1:1", "4:3", "3:4", "16:9", "9:16", "2:3", "3:2", "21:9"] as const;
 const SEEDREAM_55_IMAGE_TO_IMAGE_RATIOS = [...SEEDREAM_55_RATIOS, "auto"] as const;
@@ -276,7 +277,7 @@ const NANO_BANANA_3 = info({
   notes: [
     "Up to 10 object and 4 character reference images: JPEG, PNG or WebP, up to 50 MB each when passed by URL.",
     "outputFormat auto is usually a JPEG, and a PNG for a transparent background.",
-    "At 8K ask for jpeg: an 8K JPEG was 33 MB on 2026-12-21, and a PNG can pass the 50 MB maxOutputBytes default.",
+    "background transparent requires outputFormat auto, png or webp; with background transparent or opaque, reference images must be JPEG or PNG.",
   ],
 });
 

@@ -76,7 +76,9 @@ const TRANSPARENT = ["transparent"] as const;
 // 8K is offered here as ToAPIs documents it; the image kit's resolutions stop at 4K and leave it out.
 const GEMINI_NANO_BANANA_3_RESOLUTIONS = ["1K", "2K", "4K", "8K"] as const;
 const GEMINI_NANO_BANANA_3_BACKGROUNDS = ["auto", "transparent", "opaque"] as const;
-// svg is left out: it is only for task svg_layering, which is not offered.
+// svg is left out: it is only for task svg_layering, which is not offered. The task modes (layer,
+// upscale, svg_layering) and metadata.grounding, thinkingConfig and media_resolution are left out too:
+// no consumer needs them yet.
 const GEMINI_NANO_BANANA_3_FORMATS = ["png", "jpeg", "jpg"] as const;
 
 /**
@@ -240,7 +242,7 @@ const GEMINI_NANO_BANANA_3 = info({
     "Up to 14 reference images: JPEG, PNG or WebP, up to 20 MB each when passed by URL.",
     "background transparent requires outputFormat png.",
     "Billed per output image: a prompt that makes the model return several images is billed for each, up to 30.",
-    "Without outputFormat the image is a PNG. At 8K ask for jpeg: an 8K JPEG was 38 MB on 2026-12-21, and a PNG can pass the 50 MB maxOutputBytes default.",
+    "Without outputFormat the image is a PNG.",
   ],
 });
 

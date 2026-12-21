@@ -79,7 +79,10 @@ export interface ToapisGeminiNanoBanana3Request extends ToapisRequestBase {
   model: "gemini-nano-banana-3";
   /** Default 1:1. */
   aspectRatio?: ToapisGeminiNanoBanana3AspectRatio | undefined;
-  /** 8K is ToAPIs'; the image kit's resolutions stop at 4K. */
+  /**
+   * 8K is ToAPIs'; the image kit's resolutions stop at 4K. At 8K ask for outputFormat jpeg: an 8K JPEG
+   * was 38 MB on 2026-12-21, and a PNG (the default) can pass the 50 MB maxOutputBytes default.
+   */
   resolution?: ToapisGeminiNanoBanana3Resolution | undefined;
   /** transparent requires outputFormat png. */
   background?: ToapisGeminiNanoBanana3Background | undefined;

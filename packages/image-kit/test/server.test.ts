@@ -389,6 +389,15 @@ describe("prepare: resolution, aspect ratio and reference format", () => {
     assert.equal(resolution, "2K");
   });
 
+  it("never sends a resolution the kit does not offer, even to a model that lists it (such as 8K)", async () => {
+    for (const appModelId of ["kie:nano-banana-3", "toapis:gemini-nano-banana-3"]) {
+      // A JSON body reaches prepare() without narrowing, so it can carry any string.
+      const body = request({ appModelId, aspectRatio: "16:9" });
+      const prepared = await client().prepare({ ...body, resolution: "8K" } as unknown as ImageRequest);
+      assert.equal(prepared.resolution, undefined, appModelId);
+    }
+  });
+
   it("uses a native ratio or the nearest supported ratio", async () => {
     const aspect = async (
       appModelId: string,

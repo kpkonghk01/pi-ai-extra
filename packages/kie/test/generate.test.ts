@@ -192,6 +192,21 @@ describe("generateKieImage", () => {
     assert.deepEqual(bodyOf(fake.callsTo(CREATE_URL)[0]).input, { prompt: "a lighthouse", image_input: [] });
   });
 
+  it("takes a WebP reference on Nano Banana 3 unless background is transparent or opaque", async () => {
+    for (const background of [undefined, "auto"] as const) {
+      const fake = createFakeFetch(kieRoutes());
+      await generateKieImage({
+        ...base,
+        model: "nano-banana-3",
+        prompt: "restyle",
+        referenceImages: [dataUrl(WEBP_BYTES, "image/webp")],
+        background,
+        fetch: fake.fetch,
+      });
+      assert.equal(fake.callsTo(UPLOAD_URL).length, 1, String(background));
+    }
+  });
+
   it("accepts GPT Image 2 at 1:1 in 4K and auto (or no ratio) at 2K and 4K, as KIE's docs now allow", async () => {
     const cases = [["1:1", "4K"], ["auto", "2K"], ["auto", "4K"], [undefined, "2K"], [undefined, "4K"]] as const;
     for (const [aspectRatio, resolution] of cases) {

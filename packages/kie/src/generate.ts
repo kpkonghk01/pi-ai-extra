@@ -87,9 +87,15 @@ export interface KieNanoBanana21Request extends KieRequestBase {
 export interface KieNanoBanana3Request extends KieRequestBase {
   model: "nano-banana-3";
   aspectRatio?: KieNanoBanana3AspectRatio | undefined;
-  /** 8K is KIE's; the image kit's resolutions stop at 4K. */
+  /**
+   * 8K is KIE's; the image kit's resolutions stop at 4K. At 8K ask for outputFormat jpeg: an 8K JPEG
+   * was 33 MB on 2026-12-21, and a PNG can pass the 50 MB maxOutputBytes default.
+   */
   resolution?: KieNanoBanana3Resolution | undefined;
-  /** transparent and opaque take JPEG or PNG reference images only; transparent needs a PNG or WebP output. */
+  /**
+   * transparent needs outputFormat auto, png or webp. With transparent or opaque, KIE takes JPEG and PNG
+   * reference images only: an Inline reference of another type is refused here, a Linked one reaches KIE.
+   */
   background?: KieNanoBanana3Background | undefined;
   outputFormat?: KieNanoBanana3OutputFormat | undefined;
 }
