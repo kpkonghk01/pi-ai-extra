@@ -132,19 +132,18 @@ export interface ImagePart {
   fileData?: { fileUri: string; mimeType?: string };
 }
 
-export interface ImageRequest {
+/** Every field of an ImageRequest. ImageRequest adds which aspect field must be set. */
+interface ImageRequestFields {
   appModelId: string;
   parts: readonly ImagePart[];
   /** Model rules. Sent as systemInstruction where supported, otherwise placed before the prompt. */
   systemInstruction?: string;
-  /**
-   * Target aspect as "W:H" or "WxH" ("4:5", "300x250"). Required unless keepInputAspect is set
-   * and the model can keep the input aspect by itself; for edits pass the input image's own W:H.
-   */
+  /** Target aspect as "W:H" or "WxH" ("4:5", "300x250"). Required unless keepInputAspect is true. */
   aspectRatio?: string;
   /**
-   * Keep the input image's aspect where the model can (Google: omit; KIE: "auto"), when it is the
-   * only image. Otherwise the nearest ratio to `aspectRatio` is sent; crop the result to be exact.
+   * Keep the reference image's aspect where the model can: only with exactly one reference image,
+   * on a model that omits the ratio (Google) or takes "auto". Otherwise the nearest ratio to
+   * `aspectRatio` is sent; crop the result to be exact.
    */
   keepInputAspect?: boolean;
   /** 4K is only sent to models that list it; 1K / 2K are omitted for models without the option. */
@@ -152,6 +151,14 @@ export interface ImageRequest {
   /** Raw request value; validated here (number, accepted by the model, within its range). */
   temperature?: unknown;
 }
+
+/**
+ * One image request. Its type needs `aspectRatio` unless `keepInputAspect` is `true`. Where the
+ * aspect cannot be kept, `prepare()` still needs `aspectRatio` and refuses the request without
+ * one (HTTP 400): for edits, pass the reference image's own W:H as well.
+ */
+export type ImageRequest = ImageRequestFields &
+  ({ aspectRatio: string } | { keepInputAspect: true });
 
 export interface PreparedImageRequest {
   appModelId: string;

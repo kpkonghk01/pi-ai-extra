@@ -42,6 +42,11 @@ The selector order is Google, ToAPIs, then KIE. Models within a provider keep pr
 - Requires `@hk01/pi-ai-extra-google` 0.11.0 or later. The kit tells Google not to follow redirects when it downloads a reference, an option older releases reject.
 - `ImageModelView` has a new field, `maxReferenceBytes`. Code that reads views needs no change. Code that builds one itself, such as a test double, must set it.
 - [Linked references](#linked-references) are new and off by default: nothing changes until the app sets `referenceHosts`.
+- Breaking type change: `ImageRequest` needs `aspectRatio` unless it sets `keepInputAspect: true`. Before, the type said `aspectRatio` was optional, but `prepare()` refused a request without one with HTTP 400 (`invalid_request`). Now such a request fails to type-check.
+- The type checks that a ratio is there, not that `prepare()` can read it. These still get the 400: a request read from a JSON body without narrowing; a ratio such as `""`, `"auto"` or `String(undefined)`; and, under `strict: false` (as in AI Studio apps), an `aspectRatio` that may be `undefined`.
+- With `keepInputAspect: true`, a model that cannot keep the reference image's aspect still needs `aspectRatio`. This happens when the request has no reference image or more than one, and on a model that neither omits the ratio (Google) nor takes `"auto"` (KIE, ToAPIs Seedream 5.5): today, every other ToAPIs model. For edits, pass the reference image's own W:H as well.
+- Without a ratio, `keepInputAspect` must be the literal `true`. A `boolean` variable, such as a checkbox's value, does not type-check: pass `aspectRatio` as well, which a model that cannot keep the aspect needs anyway.
+- `ImageRequest` is now a type alias for a union, so an `interface` cannot `extends` it. Use an intersection instead: `ImageRequest & { … }`. `Omit` and `Pick` do not distribute over the union, so `Omit<ImageRequest, "appModelId">` makes `aspectRatio` optional again. Omit from each member instead: `type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never`.
 
 ### Upgrading to 0.5
 

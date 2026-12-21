@@ -302,7 +302,7 @@ createToapisProvider({
 
 Google 0.11.0 is additive. `followReferenceRedirects: false` makes the download of a reference link fail on a redirect, with code `http` and the 3xx status, instead of following it. The default (`true`) keeps the old behaviour, and result images are not affected.
 
-Image-kit 0.6.0 requires Google 0.11.0 and takes Linked references: https links to reference images, from the hosts the app allows in `referenceHosts` ([ADR 0012](docs/adr/0012-linked-reference-images.md)). See the [image kit README](packages/image-kit/README.md#upgrading-to-06).
+Image-kit 0.6.0 requires Google 0.11.0 and takes Linked references: https links to reference images, from the hosts the app allows in `referenceHosts` ([ADR 0012](docs/adr/0012-linked-reference-images.md)). It also has a breaking type change: `ImageRequest` needs `aspectRatio` unless it sets `keepInputAspect: true`, as `prepare()` already required at run time. See the [image kit README](packages/image-kit/README.md#upgrading-to-06).
 
 ### Upgrading to ToAPIs 0.10 and image-kit 0.4
 
